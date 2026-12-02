@@ -1,9 +1,6 @@
 <div align="center">
 
-<picture>
-  <source srcset="docs/img/logo_white.png" media="(prefers-color-scheme: dark)">
-  <img src="docs/img/logo_black.png" alt="VRCT Companion Logo" width="60%">
-</picture>
+<img src="docs/img/icon.png" alt="VRCT Companion Icon" width="160">
 
 [![Release](https://img.shields.io/github/v/release/sun-angel2/vrct-companion)](https://github.com/sun-angel2/vrct-companion/releases)
 [![Downloads](https://img.shields.io/github/downloads/sun-angel2/vrct-companion/total)](https://github.com/sun-angel2/vrct-companion/releases)
