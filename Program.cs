@@ -19,13 +19,17 @@ using Valve.VR;
 
 static class Program
 {
+    public static bool Demo;
     [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
     [STAThread]
     static void Main(string[] args)
     {
         SetProcessDPIAware();
         Application.EnableVisualStyles();
-        Application.Run(new MainForm(args.Length > 0 ? args[0] : null));
+        Demo = Array.IndexOf(args, "--demo") >= 0;
+        string url = null;
+        foreach (string a in args) if (a != "--demo") url = a;
+        Application.Run(new MainForm(url));
     }
 }
 
@@ -661,7 +665,16 @@ class MainForm : Form
         KeyDown += delegate(object s, KeyEventArgs e) { if (e.KeyCode == Keys.Escape) Close(); };
         Resize += delegate { LayoutChildren(); logPanel.Invalidate(); };
         FormClosing += delegate { closing = true; SaveCfg(); AbortWs(); TeardownVr(); };
-        Shown += delegate { LayoutChildren(); RefreshToggles(); logPanel.Invalidate(); ConnectLoop(); };
+        Shown += delegate
+        {
+            LayoutChildren(); RefreshToggles(); logPanel.Invalidate(); ConnectLoop();
+            if (Program.Demo)
+            {
+                SendSample();
+                AddMsg("沖縄県はアメリカ軍普天間基地の名護市辺野古への移設を容認する立場の小蛇元太氏が", "冲绳县配合支持将美军普天间基地迁移到名护市边野古的立场者小蛇元太就任知事", false);
+                AddMsg("接下来的第三局也被对手以4比11拿下，第四局在已经没有退路的情况下，连得3分。", "接下来的第三局也被对手以4比11拿下，第四局在已经没有退路的情况下，连得3分。", false);
+            }
+        };
     }
 
     void SyncSettings()

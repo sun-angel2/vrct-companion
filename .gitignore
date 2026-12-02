@@ -1,3 +1,4 @@
 vrctplugin.cfg
 *.user
-.vs/
+.vs/docs/*.zip
+
