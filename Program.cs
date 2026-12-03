@@ -550,6 +550,7 @@ class MainForm : Form
     bool vrReady; ulong[] ov = new ulong[2];
     uint[] lastIdx = new uint[2];
     bool[] shown = new bool[2];
+    bool[] wristFacing = new bool[2];
     bool[] tDirty = new bool[2];
     float[] lastAlpha = new float[2];
     int[] renderedVer = new int[2];
@@ -1181,8 +1182,8 @@ class MainForm : Form
     float[] OverlayMatrix(int i)
     {
         VrCfg c = cfgs[i];
-        float[] baseR = i == 1 ? RotX(-90) : new float[] { 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0 };
-        float[] baseT = i == 1 ? Trans(0, 0.07f, 0) : Trans(0, 0, 0);
+        float[] baseR = i == 1 ? RotX(90) : new float[] { 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0 };
+        float[] baseT = i == 1 ? Trans(0, -0.07f, 0) : Trans(0, 0, 0);
         float[] user = Mul(Mul(RotZ(c.RZ), RotY(c.RY)), RotX(c.RX));
         return Mul(Mul(Trans(baseT[3] + c.PX, baseT[7] + c.PY, baseT[11] + c.PZ), baseR), user);
     }
@@ -1243,7 +1244,7 @@ class MainForm : Form
                     OpenVR.Overlay.SetOverlayTransformTrackedDeviceRelative(h, idx, ref m);
                     lastIdx[i] = idx; tDirty[i] = false;
                 }
-                // 腕表策略：手腕 Overlay 仅当面板朝向 HMD（翻腕看表姿势）时显示，与 VRCT 体验一致
+                // 腕表策略：面板贴掌心侧(-Y)，仅翻腕掌心朝脸(手柄根部朝上)时显示；滞回阈值防抖
                 if (c.Tracker != 0 && poses[0].bPoseIsValid)
                 {
                     HmdMatrix34_t tp = poses[idx].mDeviceToAbsoluteTracking;
@@ -1259,7 +1260,9 @@ class MainForm : Form
                     float vz = poses[0].mDeviceToAbsoluteTracking.m11 - pz;
                     float vl = (float)Math.Sqrt(vx * vx + vy * vy + vz * vz);
                     float dot = vl > 0.001f ? (nx * vx + ny * vy + nz * vz) / vl : 1f;
-                    if (dot < 0.3f)
+                    bool want = wristFacing[i] ? dot > 0.35f : dot >= 0.5f;
+                    wristFacing[i] = want;
+                    if (!want)
                     { if (shown[i]) { OpenVR.Overlay.HideOverlay(h); shown[i] = false; } continue; }
                 }
                 if (grabOverlay == -1 && !c.Locked)
