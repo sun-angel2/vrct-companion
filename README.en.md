@@ -29,7 +29,7 @@ Results travel over WebSocket and are displayed in a native window and SteamVR o
 
 ## In VR
 
-- **Single-line** overlay below your view; **multi-line** overlay on your left wrist, shown only when you look down at your wrist (gaze on the panel, within 0.7 m of the head); hidden while looking ahead, same "shown when looked at" rule as VRCT.
+- **Single-line** overlay below your view; **multi-line** small panel on the back-of-hand side of your left wrist: shown when you flip your wrist (thumbstick down, grip root up, like reading a watch), fully hidden in a normal pose (thumbstick up), same as VRCT.
 - Point your laser at an unlocked panel and hold trigger/grip to drag it; lock, reset, opacity, scale, display duration and fade are configurable.
 - The desktop window is resizable and topmost-friendly for Desktop+ cropping.
 

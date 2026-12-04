@@ -1188,8 +1188,8 @@ class MainForm : Form
     float[] OverlayMatrix(int i)
     {
         VrCfg c = cfgs[i];
-        float[] baseR = i == 1 ? new float[] { 0.431f, -0.757f, 0.44f, 0, 0, 0.562f, 0.85f, 0, -0.903f, -0.361f, 0.21f, 0 } : new float[] { 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0 };
-        float[] baseT = i == 1 ? Trans(0, 0.05f, 0) : Trans(0, 0, 0);
+        float[] baseR = i == 1 ? RotX(90) : new float[] { 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0 };
+        float[] baseT = i == 1 ? Trans(0, -0.07f, 0) : Trans(0, 0, 0);
         float[] user = Mul(Mul(RotZ(c.RZ), RotY(c.RY)), RotX(c.RX));
         return Mul(Mul(Trans(baseT[3] + c.PX, baseT[7] + c.PY, baseT[11] + c.PZ), baseR), user);
     }
@@ -1211,7 +1211,7 @@ class MainForm : Form
                 ov[0] = GetOrCreate("vrct.comp.single", "VRCT 附属 · 单行");
                 ov[1] = GetOrCreate("vrct.comp.multi", "VRCT 附属 · 多行");
                 if (ov[0] != 0) { OpenVR.Overlay.SetOverlayWidthInMeters(ov[0], 0.5f); OpenVR.Overlay.SetOverlayInputMethod(ov[0], VROverlayInputMethod.None); }
-                if (ov[1] != 0) { OpenVR.Overlay.SetOverlayWidthInMeters(ov[1], 0.35f); OpenVR.Overlay.SetOverlayInputMethod(ov[1], VROverlayInputMethod.None); }
+                if (ov[1] != 0) { OpenVR.Overlay.SetOverlayWidthInMeters(ov[1], 0.22f); OpenVR.Overlay.SetOverlayInputMethod(ov[1], VROverlayInputMethod.None); }
                 lastIdx[0] = lastIdx[1] = 0xFFFFFFFF;
                 tDirty[0] = tDirty[1] = true;
                 renderedVer[0] = renderedVer[1] = -1;
@@ -1241,6 +1241,7 @@ class MainForm : Form
                 ulong h = ov[i];
                 if (h == 0) continue;
                 if (!c.Enabled) { if (shown[i]) { OpenVR.Overlay.HideOverlay(h); shown[i] = false; } continue; }
+                if (i == 1 && msgs.Count == 0) { if (shown[i]) { OpenVR.Overlay.HideOverlay(h); shown[i] = false; } continue; }
                 uint idx = c.Tracker == 0 ? 0u : (c.Tracker == 1 ? left : right);
                 if (idx == 0xFFFFFFFF || idx >= 16 || !poses[idx].bPoseIsValid)
                 { if (shown[i]) { OpenVR.Overlay.HideOverlay(h); shown[i] = false; } continue; }
@@ -1250,24 +1251,11 @@ class MainForm : Form
                     OpenVR.Overlay.SetOverlayTransformTrackedDeviceRelative(h, idx, ref m);
                     lastIdx[i] = idx; tDirty[i] = false;
                 }
-                // 腕表策略：低头注视手腕(视线落在面板上且距头<0.7m)才显示，平视/正手自动隐藏；滞回防抖
+                // 腕表策略：摇杆朝下(手柄根部朝上)=翻腕→显示；摇杆朝上=正手→隐藏；滞回防抖
                 if (c.Tracker != 0 && poses[0].bPoseIsValid)
                 {
-                    HmdMatrix34_t tp = poses[idx].mDeviceToAbsoluteTracking;
-                    float[] lm = OverlayMatrix(i);
-                    float nx = tp.m0 * lm[2] + tp.m1 * lm[6] + tp.m2 * lm[10];
-                    float ny = tp.m4 * lm[2] + tp.m5 * lm[6] + tp.m6 * lm[10];
-                    float nz = tp.m8 * lm[2] + tp.m9 * lm[6] + tp.m10 * lm[10];
-                    float px = tp.m3 + tp.m0 * lm[3] + tp.m1 * lm[7] + tp.m2 * lm[11];
-                    float py = tp.m7 + tp.m4 * lm[3] + tp.m5 * lm[7] + tp.m6 * lm[11];
-                    float pz = tp.m11 + tp.m8 * lm[3] + tp.m9 * lm[7] + tp.m10 * lm[11];
-                    float vx = poses[0].mDeviceToAbsoluteTracking.m3 - px;
-                    float vy = poses[0].mDeviceToAbsoluteTracking.m7 - py;
-                    float vz = poses[0].mDeviceToAbsoluteTracking.m11 - pz;
-                    float vl = (float)Math.Sqrt(vx * vx + vy * vy + vz * vz);
-                    float hz0 = poses[0].mDeviceToAbsoluteTracking.m2, hz1 = poses[0].mDeviceToAbsoluteTracking.m6, hz2 = poses[0].mDeviceToAbsoluteTracking.m10;
-                    float gaze = vl > 0.001f ? (hz0 * vx + hz1 * vy + hz2 * vz) / vl : 1f;
-                    bool want = wristFacing[i] ? (gaze > 0.707f && vl < 0.75f) : (gaze >= 0.819f && vl < 0.7f);
+                    float upY = poses[idx].mDeviceToAbsoluteTracking.m5;
+                    bool want = wristFacing[i] ? upY < -0.05f : upY <= -0.25f;
                     wristFacing[i] = want;
                     if (!want)
                     { if (shown[i]) { OpenVR.Overlay.HideOverlay(h); shown[i] = false; } continue; }
@@ -1384,7 +1372,7 @@ class MainForm : Form
     {
         bool single = i == 0;
         int w = single ? 800 : 640;
-        int h = single ? 170 : 520;
+        int h = single ? 170 : 360;
         float sc = cfgs[i].Scale / 100f;
         Bitmap bmp = new Bitmap(w, h, PixelFormat.Format32bppArgb);
         using (Graphics g = Graphics.FromImage(bmp))
@@ -1396,7 +1384,7 @@ class MainForm : Form
                 using (SolidBrush b = new SolidBrush(Color.FromArgb(235, Ui.Bg))) g.FillPath(b, p);
                 using (Pen edge = new Pen(Ui.Border, 2f)) g.DrawPath(edge, p);
             }
-            float ts = (single ? 36f : 28f) * sc;
+            float ts = (single ? 36f : 16f) * sc;
             using (Font ft = Ui.MakeMsg(ts, FontStyle.Bold))
             using (Font fo = Ui.MakeMsg(ts * 0.72f, FontStyle.Regular))
             {
