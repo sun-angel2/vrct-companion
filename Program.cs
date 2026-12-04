@@ -553,6 +553,31 @@ class MainForm : Form
     bool[] wristFacing = new bool[2];
     int[] wristChange = new int[2];
     float[] wristAlpha = new float[2];
+    Dictionary<uint, bool> handDev = new Dictionary<uint, bool>();
+    Dictionary<uint, float[]> handCal = new Dictionary<uint, float[]>();
+    // 手势追踪设备识别（SteamVR 把手占用左右手 role，ControllerType/ModelNumber 含 hand）
+    bool IsHand(uint idx)
+    {
+        bool v;
+        if (handDev.TryGetValue(idx, out v)) return v;
+        v = false;
+        try
+        {
+            ETrackedPropertyError er = ETrackedPropertyError.TrackedProp_Success;
+            StringBuilder sb = new StringBuilder(64);
+            OpenVR.System.GetStringTrackedDeviceProperty(idx, ETrackedDeviceProperty.Prop_ControllerType_String, sb, 64, ref er);
+            if (sb.ToString().ToLower().Contains("hand")) v = true;
+            else
+            {
+                sb = new StringBuilder(64);
+                OpenVR.System.GetStringTrackedDeviceProperty(idx, ETrackedDeviceProperty.Prop_ModelNumber_String, sb, 64, ref er);
+                v = sb.ToString().ToLower().Contains("hand");
+            }
+        }
+        catch { }
+        handDev[idx] = v;
+        return v;
+    }
     bool[] tDirty = new bool[2];
     float[] lastAlpha = new float[2];
     int[] renderedVer = new int[2];
@@ -1260,7 +1285,22 @@ class MainForm : Form
                 if (c.Tracker != 0)
                 {
                     float upY = poses[idx].mDeviceToAbsoluteTracking.m5;
-                    bool raw = wristFacing[i] ? upY < -0.05f : upY <= -0.25f;
+                    bool raw;
+                    if (IsHand(idx))
+                    {
+                        // 手势追踪：首个有效姿态按"掌心朝下=正手"自校准掌法线轴/符号；之后掌心朝上=翻腕→显示，与手柄同逻辑
+                        float[] cal;
+                        if (!handCal.TryGetValue(idx, out cal))
+                        {
+                            float az = poses[idx].mDeviceToAbsoluteTracking.m10;
+                            if (Math.Abs(upY) >= Math.Abs(az)) cal = new float[] { 5, upY > 0 ? -1f : 1f };
+                            else cal = new float[] { 10, az > 0 ? -1f : 1f };
+                            handCal[idx] = cal;
+                        }
+                        float s = (cal[0] == 5 ? upY : poses[idx].mDeviceToAbsoluteTracking.m10) * cal[1];
+                        raw = wristFacing[i] ? s > 0.05f : s >= 0.25f;
+                    }
+                    else raw = wristFacing[i] ? upY < -0.05f : upY <= -0.25f;
                     if (raw != wristFacing[i])
                     {
                         if (wristChange[i] == 0) wristChange[i] = now;
@@ -1373,6 +1413,7 @@ class MainForm : Form
         }
         catch { }
         vrReady = false; ov[0] = ov[1] = 0; shown[0] = shown[1] = false; grabOverlay = -1;
+        handDev.Clear(); handCal.Clear();
         sidePanel.Invalidate();
     }
     static void SavePng(Bitmap b, string path)
@@ -1409,7 +1450,7 @@ class MainForm : Form
             for (int k = 0; k < take.Count; k++)
             {
                 Msg m = take[k];
-                oh[k] = (!single && !onlyTrans && m.Orig.Length > 0) ? gm.MeasureString(m.Orig, fom, (int)mw).Height + 4 : 0;
+                oh[k] = (!onlyTrans && m.Orig.Length > 0) ? gm.MeasureString(m.Orig, fom, (int)mw).Height + 4 : 0;
                 th[k] = gm.MeasureString(m.Trans.Length > 0 ? m.Trans : m.Orig, ftm, (int)mw).Height + 4;
                 totalH += oh[k] + th[k] + 12;
             }

@@ -29,7 +29,7 @@ Results travel over WebSocket and are displayed in a native window and SteamVR o
 
 ## In VR
 
-- **Single-line** overlay below your view, one translation at a time, auto-growing so the whole message fits; **multi-line** panel anchored watch-style 30 cm along the grip-root direction (on your forearm), rotating with your wrist and followed at full frame rate: shown when you flip your wrist (thumbstick down, grip root up), hidden instantly in a normal pose (thumbstick up), with debounce against flicker; the panel grows with the text so long lines never overlap.
+- **Single-line** overlay below your view, one message at a time (original in small light type + translation in clear normal type), auto-growing so the whole message fits; **multi-line** panel anchored watch-style 30 cm along the grip-root direction (on your forearm), rotating with your wrist and followed at full frame rate: shown when you flip your wrist (thumbstick down, grip root up), hidden instantly in a normal pose (thumbstick up), with debounce against flicker, **hand-tracking supported (palm up shows / palm down hides)**; the panel grows with the text so long lines never overlap.
 - Point your laser at an unlocked panel and hold trigger/grip to drag it; lock, reset, opacity, scale, display duration and fade are configurable.
 - The desktop window is resizable and topmost-friendly for Desktop+ cropping.
 
