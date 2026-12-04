@@ -551,6 +551,8 @@ class MainForm : Form
     uint[] lastIdx = new uint[2];
     bool[] shown = new bool[2];
     bool[] wristFacing = new bool[2];
+    int[] wristChange = new int[2];
+    float[] wristAlpha = new float[2];
     bool[] tDirty = new bool[2];
     float[] lastAlpha = new float[2];
     int[] renderedVer = new int[2];
@@ -1188,8 +1190,8 @@ class MainForm : Form
     float[] OverlayMatrix(int i)
     {
         VrCfg c = cfgs[i];
-        float[] baseR = new float[] { 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0 };
-        float[] baseT = Trans(0, 0, 0);
+        float[] baseR = i == 1 ? RotZ(180) : new float[] { 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0 };
+        float[] baseT = i == 1 ? Trans(0.0035f, -0.0114f, 0.0126f) : Trans(0, 0, 0);
         float[] user = Mul(Mul(RotZ(c.RZ), RotY(c.RY)), RotX(c.RX));
         return Mul(Mul(Trans(baseT[3] + c.PX, baseT[7] + c.PY, baseT[11] + c.PZ), baseR), user);
     }
@@ -1245,42 +1247,28 @@ class MainForm : Form
                 uint idx = c.Tracker == 0 ? 0u : (c.Tracker == 1 ? left : right);
                 if (idx == 0xFFFFFFFF || idx >= 16 || !poses[idx].bPoseIsValid)
                 { if (shown[i]) { OpenVR.Overlay.HideOverlay(h); shown[i] = false; } continue; }
-                if (i == 1)
-                {
-                    // 仿 VRCT popup：锚定腕上 0.18m，每帧 face_head billboard（法线朝头、上方向=头上方向）
-                    HmdMatrix34_t hp = poses[idx].mDeviceToAbsoluteTracking;
-                    HmdMatrix34_t hd = poses[0].mDeviceToAbsoluteTracking;
-                    float px = hp.m3 + c.PX, py = hp.m7 + 0.18f + c.PY, pz = hp.m11 + c.PZ;
-                    float zx = hd.m3 - px, zy = hd.m7 - py, zz = hd.m11 - pz;
-                    float zl = (float)Math.Sqrt(zx * zx + zy * zy + zz * zz);
-                    if (zl < 1e-4f) { zx = 0; zy = 0; zz = 1; zl = 1; }
-                    zx /= zl; zy /= zl; zz /= zl;
-                    float ux = hd.m1, uy = hd.m5, uz = hd.m9;
-                    float xx = uy * zz - uz * zy, xy = uz * zx - ux * zz, xz = ux * zy - uy * zx;
-                    float xl = (float)Math.Sqrt(xx * xx + xy * xy + xz * xz);
-                    if (xl < 1e-4f) { xx = 1; xy = 0; xz = 0; xl = 1; }
-                    xx /= xl; xy /= xl; xz /= xl;
-                    float yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx;
-                    HmdMatrix34_t m = new HmdMatrix34_t();
-                    m.m0 = xx; m.m1 = yx; m.m2 = zx; m.m3 = px;
-                    m.m4 = xy; m.m5 = yy; m.m6 = zy; m.m7 = py;
-                    m.m8 = xz; m.m9 = yz; m.m10 = zz; m.m11 = pz;
-                    OpenVR.Overlay.SetOverlayTransformAbsolute(h, ETrackingUniverseOrigin.TrackingUniverseStanding, ref m);
-                    lastIdx[i] = idx; tDirty[i] = false;
-                }
-                else if (idx != lastIdx[i] || tDirty[i])
+                if (idx != lastIdx[i] || tDirty[i])
                 {
                     HmdMatrix34_t m = ToHmd(OverlayMatrix(i));
                     OpenVR.Overlay.SetOverlayTransformTrackedDeviceRelative(h, idx, ref m);
                     lastIdx[i] = idx; tDirty[i] = false;
                 }
-                // 腕表策略：摇杆朝下(手柄根部朝上)=翻腕→显示；摇杆朝上=正手→隐藏；滞回防抖
-                if (c.Tracker != 0 && poses[0].bPoseIsValid)
+                // 腕表策略(仿 VRCT)：摇杆朝下(根部朝上)=翻腕→显示；摇杆朝上=正手→隐藏；
+                // 滞回 + 0.05s/0.3s 持续 debounce + 0.25s alpha 渐变，避免闪烁
+                if (c.Tracker != 0)
                 {
                     float upY = poses[idx].mDeviceToAbsoluteTracking.m5;
-                    bool want = wristFacing[i] ? upY < -0.05f : upY <= -0.25f;
-                    wristFacing[i] = want;
-                    if (!want)
+                    bool raw = wristFacing[i] ? upY < -0.05f : upY <= -0.25f;
+                    if (raw != wristFacing[i])
+                    {
+                        if (wristChange[i] == 0) wristChange[i] = now;
+                        else if (now - wristChange[i] >= (raw ? 50 : 300)) { wristFacing[i] = raw; wristChange[i] = 0; }
+                    }
+                    else wristChange[i] = 0;
+                    float tgt = wristFacing[i] ? 1f : 0f;
+                    float d = tgt - wristAlpha[i];
+                    wristAlpha[i] += Math.Max(-0.4f, Math.Min(0.4f, d));
+                    if (wristAlpha[i] <= 0.01f)
                     { if (shown[i]) { OpenVR.Overlay.HideOverlay(h); shown[i] = false; } continue; }
                 }
                 if (grabOverlay == -1 && !c.Locked && c.Tracker != 0)
@@ -1340,7 +1328,7 @@ class MainForm : Form
                     float fd = c.Fade > 0 ? c.Fade : 0.001f;
                     f = Math.Max(0f, 1f - (age - c.Display) / fd);
                 }
-                float alpha = c.Opacity / 100f * f;
+                float alpha = c.Opacity / 100f * f * (i == 1 ? wristAlpha[i] : 1f);
                 if (alpha <= 0.01f)
                 {
                     if (shown[i]) { OpenVR.Overlay.HideOverlay(h); shown[i] = false; }

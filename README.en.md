@@ -29,7 +29,7 @@ Results travel over WebSocket and are displayed in a native window and SteamVR o
 
 ## In VR
 
-- **Single-line** overlay below your view; **multi-line** panel floating above your left wrist, always facing your head upright (VRCT's popup logic, never upside-down): shown when you flip your wrist (thumbstick down, grip root up), fully hidden in a normal pose (thumbstick up).
+- **Single-line** overlay below your view; **multi-line** panel locked to your left wrist via a relative transform (SteamVR compositor follows at full frame rate, no stutter): shown when you flip your wrist (thumbstick down, grip root up), fully hidden in a normal pose (thumbstick up), with debounce and fade to avoid flicker.
 - Point your laser at an unlocked panel and hold trigger/grip to drag it; lock, reset, opacity, scale, display duration and fade are configurable.
 - The desktop window is resizable and topmost-friendly for Desktop+ cropping.
 
