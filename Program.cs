@@ -352,8 +352,8 @@ class SettingsForm : Form
         flWhich.Controls.Add(CmbWhich); flWhich.Controls.Add(BtnResetPos); flWhich.Controls.Add(BtnResetRot);
         pageVr.Controls.Add(flWhich, 1, 2);
         CmbWhich.SelectedIndexChanged += delegate { LoadOverlay(); };
-        BtnResetPos.Click += delegate { VrCfg c = Cur(); if (c.Tracker == 0) { c.PX = 0; c.PY = -0.35f; c.PZ = -0.9f; } else { c.PX = 0; c.PY = 0; c.PZ = 0.35f; } LoadOverlay(); Fire(); };
-        BtnResetRot.Click += delegate { VrCfg c = Cur(); if (c.Tracker == 0) { c.RX = c.RY = c.RZ = 0; } else { c.RX = 145; c.RY = 0; c.RZ = 0; } LoadOverlay(); Fire(); };
+        BtnResetPos.Click += delegate { VrCfg c = Cur(); if (c.Tracker == 0) { c.PX = 0; c.PY = -0.35f; c.PZ = -0.9f; } else { c.PX = 0.178f; c.PY = 0.025f; c.PZ = 0.339f; } LoadOverlay(); Fire(); };
+        BtnResetRot.Click += delegate { VrCfg c = Cur(); if (c.Tracker == 0) { c.RX = c.RY = c.RZ = 0; } else { c.RX = 137.5f; c.RY = -1f; c.RZ = -51.7f; } LoadOverlay(); Fire(); };
 
         string[] names = { "位置 X (厘米)", "位置 Y (厘米)", "位置 Z (厘米)", "不透明度 (%)", "显示时长 (秒)",
                            "旋转 X (度)", "旋转 Y (度)", "旋转 Z (度)", "UI 缩放 (%)", "淡出时长 (秒)" };
@@ -427,20 +427,24 @@ class SettingsForm : Form
     }
 
     VrCfg Cur() { return cfgs[CmbWhich.SelectedIndex]; }
+    // 各轨道默认姿态即 0 基准：滑条显示相对偏移，重置归零
+    static float[] BaseP(int tr) { return tr == 0 ? new float[] { 0, -0.35f, -0.9f } : new float[] { 0.178f, 0.025f, 0.339f }; }
+    static float[] BaseR(int tr) { return tr == 0 ? new float[] { 0, 0, 0 } : new float[] { 137.5f, -1f, -51.7f }; }
+    static int Clamp(int v, int lo, int hi) { return Math.Max(lo, Math.Min(hi, v)); }
     void Fire() { if (!loading && Changed != null) Changed(); }
     void WriteSlider(int i)
     {
         VrCfg c = Cur();
         switch (i)
         {
-            case 0: c.PX = SlPX.Value / 100f; break;
-            case 1: c.PY = SlPY.Value / 100f; break;
-            case 2: c.PZ = SlPZ.Value / 100f; break;
+            case 0: c.PX = BaseP(c.Tracker)[0] + SlPX.Value / 100f; break;
+            case 1: c.PY = BaseP(c.Tracker)[1] + SlPY.Value / 100f; break;
+            case 2: c.PZ = BaseP(c.Tracker)[2] + SlPZ.Value / 100f; break;
             case 3: c.Opacity = SlOp.Value; break;
             case 4: c.Display = SlDu.Value; break;
-            case 5: c.RX = SlRX.Value; break;
-            case 6: c.RY = SlRY.Value; break;
-            case 7: c.RZ = SlRZ.Value; break;
+            case 5: c.RX = BaseR(c.Tracker)[0] + SlRX.Value; break;
+            case 6: c.RY = BaseR(c.Tracker)[1] + SlRY.Value; break;
+            case 7: c.RZ = BaseR(c.Tracker)[2] + SlRZ.Value; break;
             case 8: c.Scale = SlSc.Value; break;
             case 9: c.Fade = SlFa.Value / 10f; break;
         }
@@ -459,9 +463,10 @@ class SettingsForm : Form
         VrCfg c = Cur();
         ChkLock.Checked = c.Locked;
         RbHmd.Checked = c.Tracker == 0; RbLeft.Checked = c.Tracker == 1; RbRight.Checked = c.Tracker == 2;
-        SlPX.Value = (int)Math.Round(c.PX * 100); SlPY.Value = (int)Math.Round(c.PY * 100); SlPZ.Value = (int)Math.Round(c.PZ * 100);
+        float[] bp = BaseP(c.Tracker), br = BaseR(c.Tracker);
+        SlPX.Value = Clamp((int)Math.Round((c.PX - bp[0]) * 100), -150, 150); SlPY.Value = Clamp((int)Math.Round((c.PY - bp[1]) * 100), -150, 150); SlPZ.Value = Clamp((int)Math.Round((c.PZ - bp[2]) * 100), -150, 150);
         SlOp.Value = c.Opacity; SlDu.Value = (int)Math.Round(c.Display);
-        SlRX.Value = (int)Math.Round(c.RX); SlRY.Value = (int)Math.Round(c.RY); SlRZ.Value = (int)Math.Round(c.RZ);
+        SlRX.Value = Clamp((int)Math.Round(c.RX - br[0]), -180, 180); SlRY.Value = Clamp((int)Math.Round(c.RY - br[1]), -180, 180); SlRZ.Value = Clamp((int)Math.Round(c.RZ - br[2]), -180, 180);
         SlSc.Value = c.Scale; SlFa.Value = (int)Math.Round(c.Fade * 10);
         foreach (DarkSlider s in new DarkSlider[] { SlPX, SlPY, SlPZ, SlRX, SlRY, SlRZ, SlOp, SlSc, SlDu, SlFa }) s.Invalidate();
         ShowVals();
@@ -594,8 +599,9 @@ class MainForm : Form
         cfgs[0] = new VrCfg();
         cfgs[0].Tracker = 0; cfgs[0].PY = -0.35f; cfgs[0].PZ = -0.9f; cfgs[0].Opacity = 85; cfgs[0].Display = 8; cfgs[0].Fade = 1;
         cfgs[1] = new VrCfg();
-        cfgs[1].Tracker = 1; cfgs[1].PZ = 0.35f; cfgs[1].RX = 145;
-        cfgs[1].Opacity = 100; cfgs[1].Display = 24; cfgs[1].Fade = 0.8f;
+        cfgs[1].Tracker = 1; cfgs[1].PX = 0.178f; cfgs[1].PY = 0.025f; cfgs[1].PZ = 0.339f;
+        cfgs[1].RX = 137.5f; cfgs[1].RY = -1f; cfgs[1].RZ = -51.7f;
+        cfgs[1].Opacity = 100; cfgs[1].Display = 24; cfgs[1].Scale = 118; cfgs[1].Fade = 0;
         Text = "VRCT 附属字幕";
         FormBorderStyle = FormBorderStyle.None;
         BackColor = Ui.Bg;
@@ -898,8 +904,9 @@ class MainForm : Form
             settings.BtnResetAll.Click += delegate
             {
                 cfgs[0] = new VrCfg(); cfgs[0].Tracker = 0; cfgs[0].PY = -0.35f; cfgs[0].PZ = -0.9f; cfgs[0].Opacity = 85; cfgs[0].Display = 8; cfgs[0].Fade = 1;
-                cfgs[1] = new VrCfg(); cfgs[1].Tracker = 1; cfgs[1].PZ = 0.35f; cfgs[1].RX = 145;
-                cfgs[1].Opacity = 100; cfgs[1].Display = 24; cfgs[1].Fade = 0.8f;
+                cfgs[1] = new VrCfg(); cfgs[1].Tracker = 1; cfgs[1].PX = 0.178f; cfgs[1].PY = 0.025f; cfgs[1].PZ = 0.339f;
+                cfgs[1].RX = 137.5f; cfgs[1].RY = -1f; cfgs[1].RZ = -51.7f;
+                cfgs[1].Opacity = 100; cfgs[1].Display = 24; cfgs[1].Scale = 118; cfgs[1].Fade = 0;
                 settings.LoadToggles(); settings.LoadOverlay();
                 tDirty[0] = tDirty[1] = true; contentVer++; RefreshToggles(); SaveCfg();
             };
