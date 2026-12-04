@@ -352,8 +352,8 @@ class SettingsForm : Form
         flWhich.Controls.Add(CmbWhich); flWhich.Controls.Add(BtnResetPos); flWhich.Controls.Add(BtnResetRot);
         pageVr.Controls.Add(flWhich, 1, 2);
         CmbWhich.SelectedIndexChanged += delegate { LoadOverlay(); };
-        BtnResetPos.Click += delegate { VrCfg c = Cur(); if (c.Tracker == 0) { c.PX = 0; c.PY = -0.35f; c.PZ = -0.9f; } else { c.PX = 0.178f; c.PY = 0.025f; c.PZ = 0.339f; } LoadOverlay(); Fire(); };
-        BtnResetRot.Click += delegate { VrCfg c = Cur(); if (c.Tracker == 0) { c.RX = c.RY = c.RZ = 0; } else { c.RX = 137.5f; c.RY = -1f; c.RZ = -51.7f; } LoadOverlay(); Fire(); };
+        BtnResetPos.Click += delegate { VrCfg c = Cur(); if (c.Tracker == 0) { c.PX = 0; c.PY = -0.35f; c.PZ = -0.9f; } else { c.PX = -0.032f; c.PY = -0.045f; c.PZ = 0.279f; } LoadOverlay(); Fire(); };
+        BtnResetRot.Click += delegate { VrCfg c = Cur(); if (c.Tracker == 0) { c.RX = c.RY = c.RZ = 0; } else { c.RX = 106.5f; c.RY = 20f; c.RZ = -51.7f; } LoadOverlay(); Fire(); };
 
         string[] names = { "位置 X (厘米)", "位置 Y (厘米)", "位置 Z (厘米)", "不透明度 (%)", "显示时长 (秒)",
                            "旋转 X (度)", "旋转 Y (度)", "旋转 Z (度)", "UI 缩放 (%)", "淡出时长 (秒)" };
@@ -428,8 +428,8 @@ class SettingsForm : Form
 
     VrCfg Cur() { return cfgs[CmbWhich.SelectedIndex]; }
     // 各轨道默认姿态即 0 基准：滑条显示相对偏移，重置归零
-    static float[] BaseP(int tr) { return tr == 0 ? new float[] { 0, -0.35f, -0.9f } : new float[] { 0.178f, 0.025f, 0.339f }; }
-    static float[] BaseR(int tr) { return tr == 0 ? new float[] { 0, 0, 0 } : new float[] { 137.5f, -1f, -51.7f }; }
+    static float[] BaseP(int tr) { return tr == 0 ? new float[] { 0, -0.35f, -0.9f } : new float[] { -0.032f, -0.045f, 0.279f }; }
+    static float[] BaseR(int tr) { return tr == 0 ? new float[] { 0, 0, 0 } : new float[] { 106.5f, 20f, -51.7f }; }
     static int Clamp(int v, int lo, int hi) { return Math.Max(lo, Math.Min(hi, v)); }
     void Fire() { if (!loading && Changed != null) Changed(); }
     void WriteSlider(int i)
@@ -599,8 +599,8 @@ class MainForm : Form
         cfgs[0] = new VrCfg();
         cfgs[0].Tracker = 0; cfgs[0].PY = -0.35f; cfgs[0].PZ = -0.9f; cfgs[0].Opacity = 85; cfgs[0].Display = 8; cfgs[0].Fade = 1;
         cfgs[1] = new VrCfg();
-        cfgs[1].Tracker = 1; cfgs[1].PX = 0.178f; cfgs[1].PY = 0.025f; cfgs[1].PZ = 0.339f;
-        cfgs[1].RX = 137.5f; cfgs[1].RY = -1f; cfgs[1].RZ = -51.7f;
+        cfgs[1].Tracker = 1; cfgs[1].PX = -0.032f; cfgs[1].PY = -0.045f; cfgs[1].PZ = 0.279f;
+        cfgs[1].RX = 106.5f; cfgs[1].RY = 20f; cfgs[1].RZ = -51.7f;
         cfgs[1].Opacity = 100; cfgs[1].Display = 24; cfgs[1].Scale = 118; cfgs[1].Fade = 0;
         Text = "VRCT 附属字幕";
         FormBorderStyle = FormBorderStyle.None;
@@ -904,8 +904,8 @@ class MainForm : Form
             settings.BtnResetAll.Click += delegate
             {
                 cfgs[0] = new VrCfg(); cfgs[0].Tracker = 0; cfgs[0].PY = -0.35f; cfgs[0].PZ = -0.9f; cfgs[0].Opacity = 85; cfgs[0].Display = 8; cfgs[0].Fade = 1;
-                cfgs[1] = new VrCfg(); cfgs[1].Tracker = 1; cfgs[1].PX = 0.178f; cfgs[1].PY = 0.025f; cfgs[1].PZ = 0.339f;
-                cfgs[1].RX = 137.5f; cfgs[1].RY = -1f; cfgs[1].RZ = -51.7f;
+                cfgs[1] = new VrCfg(); cfgs[1].Tracker = 1; cfgs[1].PX = -0.032f; cfgs[1].PY = -0.045f; cfgs[1].PZ = 0.279f;
+                cfgs[1].RX = 106.5f; cfgs[1].RY = 20f; cfgs[1].RZ = -51.7f;
                 cfgs[1].Opacity = 100; cfgs[1].Display = 24; cfgs[1].Scale = 118; cfgs[1].Fade = 0;
                 settings.LoadToggles(); settings.LoadOverlay();
                 tDirty[0] = tDirty[1] = true; contentVer++; RefreshToggles(); SaveCfg();
