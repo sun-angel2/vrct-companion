@@ -589,34 +589,9 @@ class MainForm : Form
 
     Button btnMin, btnMax, btnClose, btnFont, btnCfg, btnSend;
     Toggle tgSingle, tgMulti, tgOnly, tgPin, tgSample;
-    // 仿 VRCT chatbox_sample_player：开关开启后按 6s 间隔洗牌循环发送示例（UI 语言=中文），关闭即停、存量按默认淡出
+    // 仿 VRCT：开关开启后按 6s 间隔持续发送固定文本"示例文本"到头显；关闭即停、存量按默认淡出
     readonly Timer sampleTimer = new Timer();
-    readonly List<string[]> samplePool = new List<string[]> {
-        new string[] { "こんにちは、元気ですか？", "你好，最近好吗？" },
-        new string[] { "ゴミ袋を持ってきて", "请把垃圾袋带来" },
-        new string[] { "Thanks, I'll be right there", "谢谢，马上就好" },
-        new string[] { "What time do we meet tomorrow?", "我们明天几点见面？" },
-        new string[] { "この曲、本当に好きです", "这首歌我真的很喜欢" },
-        new string[] { "Sorry, the network lagged just now", "抱歉，刚才网络卡了一下" },
-        new string[] { "今夜は一緒に映画を見ませんか？", "今晚一起看电影吗？" },
-        new string[] { "Got it, leave it to me", "收到，交给我吧" } };
-    int sampleIdx;
-    readonly Random sampleRnd = new Random();
-    void ShuffleSamples()
-    {
-        for (int k = samplePool.Count - 1; k > 0; k--)
-        {
-            int j = sampleRnd.Next(k + 1);
-            string[] t = samplePool[k]; samplePool[k] = samplePool[j]; samplePool[j] = t;
-        }
-        sampleIdx = 0;
-    }
-    void SampleTick(object s, EventArgs e)
-    {
-        if (sampleIdx >= samplePool.Count) ShuffleSamples();
-        string[] m = samplePool[sampleIdx++];
-        AddMsg(m[0], m[1], false);
-    }
+    void SampleTick(object s, EventArgs e) { AddMsg("", "示例文本", false); }
     TextBox txtInput;
     Panel logPanel, bottomPanel, sidePanel;
     FontPopup fontPopup;
@@ -718,7 +693,7 @@ class MainForm : Form
         sampleTimer.Tick += SampleTick;
         tgSample.Toggled += delegate
         {
-            if (tgSample.On) { ShuffleSamples(); SampleTick(null, EventArgs.Empty); sampleTimer.Start(); }
+            if (tgSample.On) { SampleTick(null, EventArgs.Empty); sampleTimer.Start(); }
             else sampleTimer.Stop(); // 停发后存量消息按各自显示时长/淡出自然消失
         };
         sidePanel.Controls.Add(tgSingle); sidePanel.Controls.Add(tgMulti);
@@ -1101,7 +1076,13 @@ class MainForm : Form
     static bool IsDemoText(string s)
     {
         if (s.IndexOf("演示消息", StringComparison.Ordinal) >= 0) return true;
-        return s.Trim().Equals("This is a demo message.", StringComparison.OrdinalIgnoreCase);
+        if (s.IndexOf("请支持", StringComparison.Ordinal) >= 0) return true;
+        if (s.IndexOf("支持本项目", StringComparison.Ordinal) >= 0) return true;
+        if (s.IndexOf("谢谢观看", StringComparison.Ordinal) >= 0) return true;
+        if (s.IndexOf("demo message", StringComparison.OrdinalIgnoreCase) >= 0) return true;
+        if (s.IndexOf("support this project", StringComparison.OrdinalIgnoreCase) >= 0) return true;
+        if (s.IndexOf("thanks for watching", StringComparison.OrdinalIgnoreCase) >= 0) return true;
+        return false;
     }
     void AddMsg(string orig, string trans, bool sent)
     {
