@@ -42,8 +42,8 @@ static class Ui
     public static readonly Color Border = Color.FromArgb(60, 63, 68);
     public static readonly Color Text = Color.FromArgb(235, 237, 240);
     public static readonly Color Muted = Color.FromArgb(154, 160, 166);
-    public static readonly Color OrigText = Color.FromArgb(138, 180, 248); // 原文：柔蓝
-    public static readonly Color TransText = Color.FromArgb(255, 213, 145); // 译文：暖琥珀
+    public static readonly Color OrigText = Color.FromArgb(196, 140, 255); // 原文：紫
+    public static readonly Color TransText = Color.FromArgb(245, 246, 248); // 译文：白
     public static readonly Color Accent = Color.FromArgb(77, 182, 172);
     public static readonly Color TagRecv = Color.FromArgb(192, 101, 192);
     public static readonly Color Danger = Color.FromArgb(232, 17, 35);
