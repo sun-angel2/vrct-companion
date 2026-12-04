@@ -12,6 +12,7 @@ using System.IO;
 using System.Net.WebSockets;
 using System.Runtime.InteropServices;
 using System.Text;
+using Thread = System.Threading.Thread;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
@@ -553,6 +554,44 @@ class MainForm : Form
     bool[] wristFacing = new bool[2];
     int[] wristChange = new int[2];
     float[] wristAlpha = new float[2];
+    Thread vrFollow;
+    // 仿 VRCT place_popup：腕上 0.18m、face_head billboard；90Hz 线程更新保证平滑（VRCT 主循环同做法）
+    void VrFollowLoop()
+    {
+        while (!closing)
+        {
+            Thread.Sleep(11);
+            try
+            {
+                if (!vrReady || ov[1] == 0) continue;
+                VrCfg c = cfgs[1];
+                if (!c.Enabled || c.Tracker == 0) continue;
+                TrackedDevicePose_t[] p = new TrackedDevicePose_t[16];
+                OpenVR.System.GetDeviceToAbsoluteTrackingPose(ETrackingUniverseOrigin.TrackingUniverseStanding, 0f, p);
+                uint idx = c.Tracker == 1 ? OpenVR.System.GetTrackedDeviceIndexForControllerRole(ETrackedControllerRole.LeftHand) : OpenVR.System.GetTrackedDeviceIndexForControllerRole(ETrackedControllerRole.RightHand);
+                if (idx >= 16 || !p[idx].bPoseIsValid || !p[0].bPoseIsValid) continue;
+                HmdMatrix34_t hp = p[idx].mDeviceToAbsoluteTracking;
+                HmdMatrix34_t hd = p[0].mDeviceToAbsoluteTracking;
+                float px = hp.m3 + c.PX, py = hp.m7 + 0.18f + c.PY, pz = hp.m11 + c.PZ;
+                float zx = hd.m3 - px, zy = hd.m7 - py, zz = hd.m11 - pz;
+                float zl = (float)Math.Sqrt(zx * zx + zy * zy + zz * zz);
+                if (zl < 1e-4f) { zx = 0; zy = 0; zz = 1; zl = 1; }
+                zx /= zl; zy /= zl; zz /= zl;
+                float ux = hd.m1, uy = hd.m5, uz = hd.m9;
+                float xx = uy * zz - uz * zy, xy = uz * zx - ux * zz, xz = ux * zy - uy * zx;
+                float xl = (float)Math.Sqrt(xx * xx + xy * xy + xz * xz);
+                if (xl < 1e-4f) { xx = 1; xy = 0; xz = 0; xl = 1; }
+                xx /= xl; xy /= xl; xz /= xl;
+                float yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx;
+                HmdMatrix34_t m = new HmdMatrix34_t();
+                m.m0 = xx; m.m1 = yx; m.m2 = zx; m.m3 = px;
+                m.m4 = xy; m.m5 = yy; m.m6 = zy; m.m7 = py;
+                m.m8 = xz; m.m9 = yz; m.m10 = zz; m.m11 = pz;
+                OpenVR.Overlay.SetOverlayTransformAbsolute(ov[1], ETrackingUniverseOrigin.TrackingUniverseStanding, ref m);
+            }
+            catch { }
+        }
+    }
     bool[] tDirty = new bool[2];
     float[] lastAlpha = new float[2];
     int[] renderedVer = new int[2];
@@ -1217,6 +1256,7 @@ class MainForm : Form
                 lastIdx[0] = lastIdx[1] = 0xFFFFFFFF;
                 tDirty[0] = tDirty[1] = true;
                 renderedVer[0] = renderedVer[1] = -1;
+                if (vrFollow == null) { vrFollow = new Thread(VrFollowLoop); vrFollow.IsBackground = true; vrFollow.Start(); }
                 sidePanel.Invalidate();
             }
             catch { vrReady = false; }
@@ -1247,7 +1287,7 @@ class MainForm : Form
                 uint idx = c.Tracker == 0 ? 0u : (c.Tracker == 1 ? left : right);
                 if (idx == 0xFFFFFFFF || idx >= 16 || !poses[idx].bPoseIsValid)
                 { if (shown[i]) { OpenVR.Overlay.HideOverlay(h); shown[i] = false; } continue; }
-                if (idx != lastIdx[i] || tDirty[i])
+                if (i == 0 && (idx != lastIdx[i] || tDirty[i]))
                 {
                     HmdMatrix34_t m = ToHmd(OverlayMatrix(i));
                     OpenVR.Overlay.SetOverlayTransformTrackedDeviceRelative(h, idx, ref m);
