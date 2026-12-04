@@ -1188,8 +1188,8 @@ class MainForm : Form
     float[] OverlayMatrix(int i)
     {
         VrCfg c = cfgs[i];
-        float[] baseR = i == 1 ? Mul(RotX(90), RotZ(180)) : new float[] { 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0 };
-        float[] baseT = i == 1 ? Trans(0, -0.04f, 0.10f) : Trans(0, 0, 0);
+        float[] baseR = new float[] { 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0 };
+        float[] baseT = Trans(0, 0, 0);
         float[] user = Mul(Mul(RotZ(c.RZ), RotY(c.RY)), RotX(c.RX));
         return Mul(Mul(Trans(baseT[3] + c.PX, baseT[7] + c.PY, baseT[11] + c.PZ), baseR), user);
     }
@@ -1211,7 +1211,7 @@ class MainForm : Form
                 ov[0] = GetOrCreate("vrct.comp.single", "VRCT 附属 · 单行");
                 ov[1] = GetOrCreate("vrct.comp.multi", "VRCT 附属 · 多行");
                 if (ov[0] != 0) { OpenVR.Overlay.SetOverlayWidthInMeters(ov[0], 0.5f); OpenVR.Overlay.SetOverlayInputMethod(ov[0], VROverlayInputMethod.None); }
-                if (ov[1] != 0) { OpenVR.Overlay.SetOverlayWidthInMeters(ov[1], 0.22f); OpenVR.Overlay.SetOverlayInputMethod(ov[1], VROverlayInputMethod.None); }
+                if (ov[1] != 0) { OpenVR.Overlay.SetOverlayWidthInMeters(ov[1], 0.33f); OpenVR.Overlay.SetOverlayInputMethod(ov[1], VROverlayInputMethod.None); }
                 lastIdx[0] = lastIdx[1] = 0xFFFFFFFF;
                 tDirty[0] = tDirty[1] = true;
                 renderedVer[0] = renderedVer[1] = -1;
@@ -1245,7 +1245,30 @@ class MainForm : Form
                 uint idx = c.Tracker == 0 ? 0u : (c.Tracker == 1 ? left : right);
                 if (idx == 0xFFFFFFFF || idx >= 16 || !poses[idx].bPoseIsValid)
                 { if (shown[i]) { OpenVR.Overlay.HideOverlay(h); shown[i] = false; } continue; }
-                if (idx != lastIdx[i] || tDirty[i])
+                if (i == 1)
+                {
+                    // 仿 VRCT popup：锚定腕上 0.18m，每帧 face_head billboard（法线朝头、上方向=头上方向）
+                    HmdMatrix34_t hp = poses[idx].mDeviceToAbsoluteTracking;
+                    HmdMatrix34_t hd = poses[0].mDeviceToAbsoluteTracking;
+                    float px = hp.m3 + c.PX, py = hp.m7 + 0.18f + c.PY, pz = hp.m11 + c.PZ;
+                    float zx = hd.m3 - px, zy = hd.m7 - py, zz = hd.m11 - pz;
+                    float zl = (float)Math.Sqrt(zx * zx + zy * zy + zz * zz);
+                    if (zl < 1e-4f) { zx = 0; zy = 0; zz = 1; zl = 1; }
+                    zx /= zl; zy /= zl; zz /= zl;
+                    float ux = hd.m1, uy = hd.m5, uz = hd.m9;
+                    float xx = uy * zz - uz * zy, xy = uz * zx - ux * zz, xz = ux * zy - uy * zx;
+                    float xl = (float)Math.Sqrt(xx * xx + xy * xy + xz * xz);
+                    if (xl < 1e-4f) { xx = 1; xy = 0; xz = 0; xl = 1; }
+                    xx /= xl; xy /= xl; xz /= xl;
+                    float yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx;
+                    HmdMatrix34_t m = new HmdMatrix34_t();
+                    m.m0 = xx; m.m1 = yx; m.m2 = zx; m.m3 = px;
+                    m.m4 = xy; m.m5 = yy; m.m6 = zy; m.m7 = py;
+                    m.m8 = xz; m.m9 = yz; m.m10 = zz; m.m11 = pz;
+                    OpenVR.Overlay.SetOverlayTransformAbsolute(h, ETrackingUniverseOrigin.TrackingUniverseStanding, ref m);
+                    lastIdx[i] = idx; tDirty[i] = false;
+                }
+                else if (idx != lastIdx[i] || tDirty[i])
                 {
                     HmdMatrix34_t m = ToHmd(OverlayMatrix(i));
                     OpenVR.Overlay.SetOverlayTransformTrackedDeviceRelative(h, idx, ref m);
