@@ -45,12 +45,12 @@ static class Ui
     public static readonly Color Accent = Color.FromArgb(77, 182, 172);
     public static readonly Color TagRecv = Color.FromArgb(192, 101, 192);
     public static readonly Color Danger = Color.FromArgb(232, 17, 35);
-    public static string MsgFontName = "Microsoft YaHei UI";
+    public static string MsgFontName = "Yu Gothic UI";
     public static Font Make(float px, FontStyle st)
     {
         FontFamily fam;
-        try { fam = new FontFamily("Microsoft YaHei UI"); }
-        catch { try { fam = new FontFamily("Microsoft YaHei"); } catch { fam = FontFamily.GenericSansSerif; } }
+        try { fam = new FontFamily("Yu Gothic UI"); }
+        catch { try { fam = new FontFamily("Microsoft YaHei UI"); } catch { try { fam = new FontFamily("Microsoft YaHei"); } catch { fam = FontFamily.GenericSansSerif; } } }
         return new Font(fam, px, st, GraphicsUnit.Pixel);
     }
     public static Font MakeMsg(float px, FontStyle st)
@@ -155,37 +155,68 @@ class Toggle : Control
 class DarkSlider : Control
 {
     int min, max, val;
+    float drawVal;
     public int Minimum { get { return min; } set { min = value; } }
     public int Maximum { get { return max; } set { max = value; } }
-    public int Value { get { return val; } set { val = value; } }
+    public int Value { get { return val; } set { val = value; drawVal = value; Invalidate(); } }
     public event EventHandler ValueChanged;
-    bool dragging;
+    bool dragging, hover;
+    readonly Timer anim = new Timer();
     public DarkSlider(int minimum, int maximum, int value)
     {
-        min = minimum; max = maximum; val = value;
-        Height = 24;
-        SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint, true);
+        min = minimum; max = maximum; val = value; drawVal = value;
+        Height = 28; Cursor = Cursors.Hand;
+        SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.Selectable, true);
+        anim.Interval = 16;
+        anim.Tick += delegate
+        {
+            float d = val - drawVal;
+            if (Math.Abs(d) < 0.05f) { drawVal = val; anim.Stop(); }
+            else drawVal += d * 0.45f; // 圆球平滑跟随，消除跳变
+            Invalidate();
+        };
     }
     protected override void OnPaint(PaintEventArgs e)
     {
         Graphics g = e.Graphics;
         g.SmoothingMode = SmoothingMode.AntiAlias;
         int y = Height / 2;
-        using (Pen p = new Pen(Ui.PanelHi, 3f)) g.DrawLine(p, 8, y, Width - 8, y);
-        float t = max == min ? 0 : (float)(val - min) / (max - min);
-        float x = 8 + t * (Width - 16);
-        using (SolidBrush b = new SolidBrush(Ui.Accent)) g.FillEllipse(b, x - 8, y - 8, 16, 16);
+        using (Pen p = new Pen(Ui.PanelHi, 4f)) g.DrawLine(p, 10, y, Width - 10, y);
+        float t = max == min ? 0 : (drawVal - min) / (max - min);
+        float x = 10 + t * (Width - 20);
+        float r = dragging || hover ? 10f : 8.5f;
+        using (SolidBrush b = new SolidBrush(Ui.Accent)) g.FillEllipse(b, x - r, y - r, r * 2, r * 2);
+        if (dragging || hover) using (Pen p = new Pen(Color.FromArgb(90, Ui.Accent), 3f)) g.DrawEllipse(p, x - r - 3, y - r - 3, (r + 3) * 2, (r + 3) * 2);
+    }
+    void Commit(int v)
+    {
+        v = Math.Max(min, Math.Min(max, v));
+        if (v != val) { val = v; if (!anim.Enabled) anim.Start(); if (ValueChanged != null) ValueChanged(this, EventArgs.Empty); }
+        Invalidate();
     }
     void SetFromX(int x)
     {
-        float t = Math.Max(0, Math.Min(1, (x - 8f) / (Width - 16f)));
+        float t = Math.Max(0, Math.Min(1, (x - 10f) / (Width - 20f)));
         int v = min + (int)Math.Round(t * (max - min));
-        if (v != val) { val = v; if (ValueChanged != null) ValueChanged(this, EventArgs.Empty); }
-        Invalidate();
+        int snap = (int)Math.Round(v / 5.0) * 5;
+        if (Math.Abs(v - snap) <= 1) v = snap; // 磁吸：靠近 5 的倍数(含 0)自动吸附
+        Commit(v);
     }
-    protected override void OnMouseDown(MouseEventArgs e) { dragging = true; SetFromX(e.X); }
+    protected override void OnMouseDown(MouseEventArgs e) { Focus(); dragging = true; SetFromX(e.X); }
     protected override void OnMouseMove(MouseEventArgs e) { if (dragging) SetFromX(e.X); }
-    protected override void OnMouseUp(MouseEventArgs e) { dragging = false; }
+    protected override void OnMouseUp(MouseEventArgs e) { dragging = false; Invalidate(); }
+    protected override void OnMouseEnter(EventArgs e) { hover = true; Invalidate(); }
+    protected override void OnMouseLeave(EventArgs e) { hover = false; Invalidate(); }
+    protected override void OnMouseWheel(MouseEventArgs e) { Commit(val + (e.Delta > 0 ? 1 : -1)); }
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        int step = e.Shift ? 10 : 1;
+        if (e.KeyCode == Keys.Left || e.KeyCode == Keys.Down) { Commit(val - step); e.Handled = true; }
+        else if (e.KeyCode == Keys.Right || e.KeyCode == Keys.Up) { Commit(val + step); e.Handled = true; }
+        else if (e.KeyCode == Keys.Home) { Commit(min); e.Handled = true; }
+        else if (e.KeyCode == Keys.End) { Commit(max); e.Handled = true; }
+    }
+    protected override bool IsInputKey(Keys keyData) { return true; }
 }
 
 class FontPopup : Form
@@ -248,7 +279,7 @@ class SettingsForm : Form
     public ComboBox CmbWhich;
     public RadioButton RbHmd, RbLeft, RbRight;
     public DarkSlider SlPX, SlPY, SlPZ, SlRX, SlRY, SlRZ, SlOp, SlSc, SlDu, SlFa;
-    public Label[] Vals;
+    public TextBox[] Vals;
     public Button BtnResetPos, BtnResetRot, BtnSample, BtnResetAll;
     public Action Changed;
     bool loading;
@@ -352,8 +383,8 @@ class SettingsForm : Form
         flWhich.Controls.Add(CmbWhich); flWhich.Controls.Add(BtnResetPos); flWhich.Controls.Add(BtnResetRot);
         pageVr.Controls.Add(flWhich, 1, 2);
         CmbWhich.SelectedIndexChanged += delegate { LoadOverlay(); };
-        BtnResetPos.Click += delegate { VrCfg c = Cur(); if (c.Tracker == 0) { c.PX = 0; c.PY = -0.35f; c.PZ = -0.9f; } else { c.PX = -0.032f; c.PY = -0.045f; c.PZ = 0.279f; } LoadOverlay(); Fire(); };
-        BtnResetRot.Click += delegate { VrCfg c = Cur(); if (c.Tracker == 0) { c.RX = c.RY = c.RZ = 0; } else { c.RX = 106.5f; c.RY = 20f; c.RZ = -51.7f; } LoadOverlay(); Fire(); };
+        BtnResetPos.Click += delegate { VrCfg c = Cur(); if (c.Tracker == 0) { c.PX = 0; c.PY = -0.35f; c.PZ = -0.9f; } else { c.PX = -0.092f; c.PY = -0.065f; c.PZ = 0.309f; } LoadOverlay(); Fire(); };
+        BtnResetRot.Click += delegate { VrCfg c = Cur(); if (c.Tracker == 0) { c.RX = c.RY = c.RZ = 0; } else { c.RX = 111.5f; c.RY = 15f; c.RZ = -64.7f; } LoadOverlay(); Fire(); };
 
         string[] names = { "位置 X (厘米)", "位置 Y (厘米)", "位置 Z (厘米)", "不透明度 (%)", "显示时长 (秒)",
                            "旋转 X (度)", "旋转 Y (度)", "旋转 Z (度)", "UI 缩放 (%)", "淡出时长 (秒)" };
@@ -368,22 +399,26 @@ class SettingsForm : Form
         sls[7] = SlRZ = new DarkSlider(-180, 180, 0);
         sls[8] = SlSc = new DarkSlider(50, 200, 100);
         sls[9] = SlFa = new DarkSlider(0, 50, 0);
-        Vals = new Label[10];
+        Vals = new TextBox[10];
         for (int i = 0; i < 10; i++)
         {
             int col = i < 5 ? 0 : 1;
             int row = 3 + (i < 5 ? i : i - 5);
-            Vals[i] = Lbl("");
-            Vals[i].ForeColor = Ui.Text;
+            Vals[i] = new TextBox();
+            Vals[i].Width = 56; Vals[i].BackColor = Ui.Panel; Vals[i].ForeColor = Ui.Text;
+            Vals[i].BorderStyle = BorderStyle.FixedSingle; Vals[i].TextAlign = HorizontalAlignment.Right;
+            Vals[i].Font = Ui.Make(13f, FontStyle.Regular);
             pageVr.Controls.Add(SliderRow(names[i], sls[i], Vals[i]), col, row);
             int idx = i;
             sls[i].ValueChanged += delegate { WriteSlider(idx); Fire(); };
+            Vals[i].KeyDown += delegate (object s, KeyEventArgs ke) { if (ke.KeyCode == Keys.Enter) { CommitVal(idx); ke.Handled = true; ke.SuppressKeyPress = true; } };
+            Vals[i].Leave += delegate { CommitVal(idx); };
         }
         BtnSample = Btn("发送测试文本到 Overlay", 200);
         BtnResetAll = Btn("全部恢复默认", 140);
         pageVr.Controls.Add(BtnSample, 0, 8);
         pageVr.Controls.Add(BtnResetAll, 1, 8);
-        Label hint = Lbl("VR 内：激光指向未锁定 Overlay，按住扳机/侧键拖动；显示时长 0=常驻，淡出 0=不渐隐；单行只显示接收消息。");
+        Label hint = Lbl("VR 内：激光指向未锁定 Overlay，按住扳机/侧键拖动；显示时长 0=常驻，淡出 0=不渐隐；单行只显示接收消息。滑条：滚轮/方向键微调(Shift×10)、靠近 5 的倍数自动吸附、右侧数值框可直接输入回车生效。");
         hint.MaximumSize = new Size(800, 0);
         pageVr.Controls.Add(hint, 0, 9);
         pageVr.SetColumnSpan(hint, 2);
@@ -400,7 +435,7 @@ class SettingsForm : Form
         p.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         p.Controls.Add(c, 0, p.RowCount++);
     }
-    static TableLayoutPanel SliderRow(string name, DarkSlider sl, Label val)
+    static TableLayoutPanel SliderRow(string name, DarkSlider sl, Control val)
     {
         TableLayoutPanel t = new TableLayoutPanel();
         t.Dock = DockStyle.Fill;
@@ -428,8 +463,8 @@ class SettingsForm : Form
 
     VrCfg Cur() { return cfgs[CmbWhich.SelectedIndex]; }
     // 各轨道默认姿态即 0 基准：滑条显示相对偏移，重置归零
-    static float[] BaseP(int tr) { return tr == 0 ? new float[] { 0, -0.35f, -0.9f } : new float[] { -0.032f, -0.045f, 0.279f }; }
-    static float[] BaseR(int tr) { return tr == 0 ? new float[] { 0, 0, 0 } : new float[] { 106.5f, 20f, -51.7f }; }
+    static float[] BaseP(int tr) { return tr == 0 ? new float[] { 0, -0.35f, -0.9f } : new float[] { -0.092f, -0.065f, 0.309f }; }
+    static float[] BaseR(int tr) { return tr == 0 ? new float[] { 0, 0, 0 } : new float[] { 111.5f, 15f, -64.7f }; }
     static int Clamp(int v, int lo, int hi) { return Math.Max(lo, Math.Min(hi, v)); }
     void Fire() { if (!loading && Changed != null) Changed(); }
     void WriteSlider(int i)
@@ -452,10 +487,23 @@ class SettingsForm : Form
     }
     void ShowVals()
     {
-        Vals[0].Text = SlPX.Value.ToString(); Vals[1].Text = SlPY.Value.ToString(); Vals[2].Text = SlPZ.Value.ToString();
-        Vals[3].Text = SlOp.Value.ToString(); Vals[4].Text = SlDu.Value.ToString();
-        Vals[5].Text = SlRX.Value.ToString(); Vals[6].Text = SlRY.Value.ToString(); Vals[7].Text = SlRZ.Value.ToString();
-        Vals[8].Text = SlSc.Value.ToString(); Vals[9].Text = (SlFa.Value / 10f).ToString("0.0");
+        int[] v = { SlPX.Value, SlPY.Value, SlPZ.Value, SlOp.Value, SlDu.Value, SlRX.Value, SlRY.Value, SlRZ.Value, SlSc.Value };
+        for (int i = 0; i < 9; i++) if (!Vals[i].Focused) Vals[i].Text = v[i].ToString();
+        if (!Vals[9].Focused) Vals[9].Text = (SlFa.Value / 10f).ToString("0.0");
+    }
+    DarkSlider SlByIndex(int i)
+    {
+        switch (i) { case 0: return SlPX; case 1: return SlPY; case 2: return SlPZ; case 3: return SlOp; case 4: return SlDu; case 5: return SlRX; case 6: return SlRY; case 7: return SlRZ; case 8: return SlSc; default: return SlFa; }
+    }
+    // 右侧数值框手动输入：回车或失焦生效
+    void CommitVal(int i)
+    {
+        DarkSlider s = SlByIndex(i);
+        float f;
+        if (!float.TryParse(Vals[i].Text.Trim(), out f)) { ShowVals(); return; }
+        int v = i == 9 ? (int)Math.Round(f * 10) : (int)Math.Round(f);
+        s.Value = Math.Max(s.Minimum, Math.Min(s.Maximum, v));
+        WriteSlider(i); Fire(); ShowVals();
     }
     public void LoadOverlay()
     {
@@ -512,12 +560,13 @@ class SettingsForm : Form
     }
     static RadioButton Radio(string t)
     {
-        RadioButton r = new RadioButton(); r.Text = t; r.AutoSize = true; r.ForeColor = Ui.Text; return r;
+        RadioButton r = new RadioButton(); r.Text = t; r.AutoSize = true; r.ForeColor = Ui.Text; r.Cursor = Cursors.Hand; return r;
     }
     static Button Btn(string t, int w)
     {
         Button b = new Button(); b.Text = t; b.Width = w; b.Height = 34;
         b.FlatStyle = FlatStyle.Flat; b.FlatAppearance.BorderSize = 0; b.BackColor = Ui.Panel; b.ForeColor = Ui.Text;
+        b.Cursor = Cursors.Hand; b.FlatAppearance.MouseOverBackColor = Ui.PanelHi; b.FlatAppearance.MouseDownBackColor = Ui.Border;
         b.Margin = new Padding(3, 10, 3, 6);
         return b;
     }
@@ -547,7 +596,7 @@ class MainForm : Form
 
     string cfgHost = "192.168.10.102", cfgPort = "2231";
     string cfgToken = "";
-    string cfgFont = "Microsoft YaHei UI";
+    string cfgFont = "Yu Gothic UI";
     string wsUrl; readonly string urlOverride;
 
     VrCfg[] cfgs = new VrCfg[2];
@@ -599,9 +648,9 @@ class MainForm : Form
         cfgs[0] = new VrCfg();
         cfgs[0].Tracker = 0; cfgs[0].PY = -0.35f; cfgs[0].PZ = -0.9f; cfgs[0].Opacity = 85; cfgs[0].Display = 8; cfgs[0].Fade = 1;
         cfgs[1] = new VrCfg();
-        cfgs[1].Tracker = 1; cfgs[1].PX = -0.032f; cfgs[1].PY = -0.045f; cfgs[1].PZ = 0.279f;
-        cfgs[1].RX = 106.5f; cfgs[1].RY = 20f; cfgs[1].RZ = -51.7f;
-        cfgs[1].Opacity = 100; cfgs[1].Display = 24; cfgs[1].Scale = 118; cfgs[1].Fade = 0;
+        cfgs[1].Tracker = 1; cfgs[1].PX = -0.092f; cfgs[1].PY = -0.065f; cfgs[1].PZ = 0.309f;
+        cfgs[1].RX = 111.5f; cfgs[1].RY = 15f; cfgs[1].RZ = -64.7f;
+        cfgs[1].Opacity = 100; cfgs[1].Display = 24; cfgs[1].Scale = 88; cfgs[1].Fade = 0;
         Text = "VRCT 附属字幕";
         FormBorderStyle = FormBorderStyle.None;
         BackColor = Ui.Bg;
@@ -904,9 +953,9 @@ class MainForm : Form
             settings.BtnResetAll.Click += delegate
             {
                 cfgs[0] = new VrCfg(); cfgs[0].Tracker = 0; cfgs[0].PY = -0.35f; cfgs[0].PZ = -0.9f; cfgs[0].Opacity = 85; cfgs[0].Display = 8; cfgs[0].Fade = 1;
-                cfgs[1] = new VrCfg(); cfgs[1].Tracker = 1; cfgs[1].PX = -0.032f; cfgs[1].PY = -0.045f; cfgs[1].PZ = 0.279f;
-                cfgs[1].RX = 106.5f; cfgs[1].RY = 20f; cfgs[1].RZ = -51.7f;
-                cfgs[1].Opacity = 100; cfgs[1].Display = 24; cfgs[1].Scale = 118; cfgs[1].Fade = 0;
+                cfgs[1] = new VrCfg(); cfgs[1].Tracker = 1; cfgs[1].PX = -0.092f; cfgs[1].PY = -0.065f; cfgs[1].PZ = 0.309f;
+                cfgs[1].RX = 111.5f; cfgs[1].RY = 15f; cfgs[1].RZ = -64.7f;
+                cfgs[1].Opacity = 100; cfgs[1].Display = 24; cfgs[1].Scale = 88; cfgs[1].Fade = 0;
                 settings.LoadToggles(); settings.LoadOverlay();
                 tDirty[0] = tDirty[1] = true; contentVer++; RefreshToggles(); SaveCfg();
             };
@@ -1432,10 +1481,10 @@ class MainForm : Form
     Bitmap RenderVrImage(int i)
     {
         bool single = i == 0;
-        int w = single ? 800 : 640;
+        int w = (single ? 800 : 640) * 2; // 2x 超采样：字体边缘锐利无模糊
         float sc = cfgs[i].Scale / 100f;
-        float ts = (single ? 36f : 16f) * sc;
-        float pad = 20, mw = w - pad * 2;
+        float ts = (single ? 36f : 16f) * 2 * sc;
+        float pad = 40, mw = w - pad * 2;
         List<Msg> take = new List<Msg>();
         if (single)
         {
@@ -1453,26 +1502,26 @@ class MainForm : Form
         using (Font ftm = Ui.MakeMsg(ts, FontStyle.Bold))
         using (Font fom = Ui.MakeMsg(ts * 0.72f, FontStyle.Regular))
         {
-            gm.TextRenderingHint = TextRenderingHint.AntiAlias;
+            gm.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
             for (int k = 0; k < take.Count; k++)
             {
                 Msg m = take[k];
-                oh[k] = (!onlyTrans && m.Orig.Length > 0) ? gm.MeasureString(m.Orig, fom, (int)mw).Height + 4 : 0;
-                th[k] = gm.MeasureString(m.Trans.Length > 0 ? m.Trans : m.Orig, ftm, (int)mw).Height + 4;
-                totalH += oh[k] + th[k] + 12;
+                oh[k] = (!onlyTrans && m.Orig.Length > 0) ? gm.MeasureString(m.Orig, fom, (int)mw).Height + 8 : 0;
+                th[k] = gm.MeasureString(m.Trans.Length > 0 ? m.Trans : m.Orig, ftm, (int)mw).Height + 8;
+                totalH += oh[k] + th[k] + 24;
             }
         }
-        int h = take.Count == 0 ? (single ? 170 : 120) : (int)Math.Ceiling(totalH + pad * 2 - 12);
-        h = Math.Max(single ? 170 : 120, Math.Min(h, 4096));
+        int h = take.Count == 0 ? (single ? 340 : 240) : (int)Math.Ceiling(totalH + pad * 2 - 24);
+        h = Math.Max(single ? 340 : 240, Math.Min(h, 8192));
         Bitmap bmp = new Bitmap(w, h, PixelFormat.Format32bppArgb);
         using (Graphics g = Graphics.FromImage(bmp))
         {
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            g.TextRenderingHint = TextRenderingHint.AntiAlias;
-            using (GraphicsPath p = RoundRect(new RectangleF(1, 1, w - 3, h - 3), 12))
+            g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+            using (GraphicsPath p = RoundRect(new RectangleF(1, 1, w - 3, h - 3), 24))
             {
                 using (SolidBrush b = new SolidBrush(Color.FromArgb(235, Ui.Bg))) g.FillPath(b, p);
-                using (Pen edge = new Pen(Ui.Border, 2f)) g.DrawPath(edge, p);
+                using (Pen edge = new Pen(Ui.Border, 4f)) g.DrawPath(edge, p);
             }
             using (Font ft = Ui.MakeMsg(ts, FontStyle.Bold))
             using (Font fo = Ui.MakeMsg(ts * 0.72f, FontStyle.Regular))
@@ -1493,7 +1542,7 @@ class MainForm : Form
                     }
                     string tr = m.Trans.Length > 0 ? m.Trans : m.Orig;
                     using (SolidBrush b = new SolidBrush(Ui.Text)) g.DrawString(tr, ft, b, new RectangleF(pad, y, mw, th[k]));
-                    y += th[k] + 12;
+                    y += th[k] + 24;
                 }
             }
         }
