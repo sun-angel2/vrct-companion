@@ -352,7 +352,7 @@ class SettingsForm : Form
         flWhich.Controls.Add(CmbWhich); flWhich.Controls.Add(BtnResetPos); flWhich.Controls.Add(BtnResetRot);
         pageVr.Controls.Add(flWhich, 1, 2);
         CmbWhich.SelectedIndexChanged += delegate { LoadOverlay(); };
-        BtnResetPos.Click += delegate { VrCfg c = Cur(); c.PX = c.PY = c.PZ = 0; LoadOverlay(); Fire(); };
+        BtnResetPos.Click += delegate { VrCfg c = Cur(); c.PX = 0; c.PY = c.Tracker == 0 ? -0.35f : 0; c.PZ = c.Tracker == 0 ? -0.9f : 0; LoadOverlay(); Fire(); };
         BtnResetRot.Click += delegate { VrCfg c = Cur(); c.RX = c.RY = c.RZ = 0; LoadOverlay(); Fire(); };
 
         string[] names = { "位置 X (厘米)", "位置 Y (厘米)", "位置 Z (厘米)", "不透明度 (%)", "显示时长 (秒)",
