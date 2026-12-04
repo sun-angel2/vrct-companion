@@ -111,6 +111,74 @@ class VrCfg
     }
 }
 
+// UI 语言（简体中文/日本語/English）；示例文本随语言：示例文本/サンプルテキスト/Sample text
+static class Lang
+{
+    public static int Idx;
+    public static string Sample { get { return Idx == 1 ? "サンプルテキスト" : Idx == 2 ? "Sample text" : "示例文本"; } }
+    public static string Count(int n) { return Idx == 1 ? n + " 件のメッセージ" : Idx == 2 ? n + " messages" : n + " 条消息"; }
+    static readonly Dictionary<string, string[]> M = new Dictionary<string, string[]> {
+        { "VRCT 附属字幕", new[]{ "VRCT 附属字幕", "VRCT Companion" } },
+        { "VRCT 附属工具", new[]{ "VRCT 附属ツール", "VRCT Companion" } },
+        { "转录与翻译日志", new[]{ "文字起こし・翻訳ログ", "Transcription & translation log" } },
+        { "单行 Overlay", new[]{ "単行 Overlay", "Single-line overlay" } },
+        { "多行 Overlay", new[]{ "複数行 Overlay", "Multi-line overlay" } },
+        { "只显示译文", new[]{ "訳文のみ表示", "Translation only" } },
+        { "置顶窗口", new[]{ "常に最前面", "Always on top" } },
+        { "示例文本", new[]{ "サンプルテキスト", "Sample text" } },
+        { "VR 已连接", new[]{ "VR 接続済み", "VR connected" } },
+        { "VR 未连接", new[]{ "VR 未接続", "VR not connected" } },
+        { "配置", new[]{ "設定", "Settings" } },
+        { "字体字号", new[]{ "フォントとサイズ", "Font & size" } },
+        { "清屏", new[]{ "ログ消去", "Clear log" } },
+        { "立即重连", new[]{ "今すぐ再接続", "Reconnect now" } },
+        { "配置…", new[]{ "設定…", "Settings…" } },
+        { "输入消息（回车本地测试，不会发进 VRChat）", new[]{ "メッセージ入力（Enter はローカルテスト、VRChat へは送信しません）", "Type a message (Enter = local test, not sent to VRChat)" } },
+        { "连接中…", new[]{ "接続中…", "Connecting…" } },
+        { "已连接", new[]{ "接続済み", "Connected" } },
+        { "已断开 · 3 秒后重连", new[]{ "切断 · 3 秒後に再接続", "Disconnected · retry in 3 s" } },
+        { "VRCT 附属工具 · 配置", new[]{ "VRCT 附属ツール · 設定", "VRCT Companion · Settings" } },
+        { "连接", new[]{ "接続", "Connection" } },
+        { "VRCT 主机 IP（运行 VRCT 的机器）", new[]{ "VRCT ホスト IP（VRCT を実行中のマシン）", "VRCT host IP (machine running VRCT)" } },
+        { "端口", new[]{ "ポート", "Port" } },
+        { "访问令牌 Token", new[]{ "アクセストークン Token", "Access token" } },
+        { "修改后自动重连；地址自动拼为 ws://主机:端口/?token=…", new[]{ "変更後に自動再接続；アドレスは ws://ホスト:ポート/?token=… に自動構成", "Auto-reconnect on change; URL built as ws://host:port/?token=…" } },
+        { "启用单行 Overlay", new[]{ "単行 Overlay を有効化", "Enable single-line overlay" } },
+        { "启用多行 Overlay", new[]{ "複数行 Overlay を有効化", "Enable multi-line overlay" } },
+        { "锁定位置（VR 内不可抓取）", new[]{ "位置をロック（VR 内で掴めない）", "Lock position (not grabbable in VR)" } },
+        { "左手", new[]{ "左手", "Left hand" } },
+        { "右手", new[]{ "右手", "Right hand" } },
+        { "单行", new[]{ "単行", "Single" } },
+        { "多行", new[]{ "複数行", "Multi" } },
+        { "重置位置", new[]{ "位置をリセット", "Reset position" } },
+        { "重置旋转", new[]{ "回転をリセット", "Reset rotation" } },
+        { "全部恢复默认", new[]{ "すべて既定に戻す", "Reset all to defaults" } },
+        { "发送测试文本到 Overlay", new[]{ "サンプルテキストを Overlay へ送信", "Send sample text to overlay" } },
+        { "位置 X (厘米)", new[]{ "位置 X (cm)", "Position X (cm)" } },
+        { "位置 Y (厘米)", new[]{ "位置 Y (cm)", "Position Y (cm)" } },
+        { "位置 Z (厘米)", new[]{ "位置 Z (cm)", "Position Z (cm)" } },
+        { "不透明度 (%)", new[]{ "不透明度 (%)", "Opacity (%)" } },
+        { "显示时长 (秒)", new[]{ "表示時間 (秒)", "Display time (s)" } },
+        { "旋转 X (度)", new[]{ "回転 X (度)", "Rotation X (°)" } },
+        { "旋转 Y (度)", new[]{ "回転 Y (度)", "Rotation Y (°)" } },
+        { "旋转 Z (度)", new[]{ "回転 Z (度)", "Rotation Z (°)" } },
+        { "UI 缩放 (%)", new[]{ "UI スケール (%)", "UI scale (%)" } },
+        { "淡出时长 (秒)", new[]{ "フェード時間 (秒)", "Fade time (s)" } },
+        { "VR 内：激光指向未锁定 Overlay，按住扳机/侧键拖动；显示时长 0=常驻，淡出 0=不渐隐；单行只显示接收消息。滑条：滚轮/方向键微调(Shift×10)、靠近 5 的倍数自动吸附、右侧数值框可直接输入回车生效。", new[]{ "VR 内：ロックされていない Overlay にレーザーを向け、トリガー/サイドキー長押しでドラッグ；表示時間 0=常駐、フェード 0=フェードなし；単行は受信メッセージのみ。スライダー：ホイール/矢印キーで微調整(Shift×10)、5 の倍数付近で自動スナップ、右の数値欄は直接入力+Enter で反映。", "In VR: point the laser at an unlocked overlay and hold trigger/grip to drag; display time 0 = permanent, fade 0 = no fade; single-line shows received only. Sliders: wheel/arrow keys nudge (Shift×10), magnetic snap near multiples of 5, right-hand box accepts typed values + Enter." } },
+        { "字体与字号", new[]{ "フォントとサイズ", "Font & size" } },
+        { "消息字号 60% - 200%", new[]{ "メッセージ字号 60% - 200%", "Message size 60% - 200%" } },
+        { "消息字体", new[]{ "メッセージフォント", "Message font" } },
+        { "等待语音输入…  可在下方输入框或配置页发送测试文本", new[]{ "音声入力を待機中…  下の入力欄または設定ページからサンプル送信可能", "Waiting for voice input… send samples from the input box or settings" } },
+        { "等待语音输入…", new[]{ "音声入力を待機中…", "Waiting for voice input…" } },
+        { "发送", new[]{ "送信", "Sent" } },
+        { "接收", new[]{ "受信", "Received" } },
+        { "VRCT 附属 · 单行", new[]{ "VRCT 附属 · 単行", "VRCT Companion · Single" } },
+        { "VRCT 附属 · 多行", new[]{ "VRCT 附属 · 複数行", "VRCT Companion · Multi" } },
+        { "UI 语言", new[]{ "UI 言語", "UI language" } }
+    };
+    public static string T(string zh) { if (Idx == 0) return zh; string[] v; return M.TryGetValue(zh, out v) ? v[Idx - 1] : zh; }
+}
+
 // 仿 VRCT 拨动开关
 class Toggle : Control
 {
@@ -227,7 +295,7 @@ class FontPopup : Form
     public Action<string> ApplyFont;
     public FontPopup(int pct, string fontName)
     {
-        Text = "字体与字号";
+        Text = Lang.T("字体与字号");
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false; MinimizeBox = false;
         StartPosition = FormStartPosition.CenterParent;
@@ -236,7 +304,7 @@ class FontPopup : Form
         BackColor = Ui.Bg; ForeColor = Ui.Text;
         Font = Ui.Make(13, FontStyle.Regular);
         Label lb = new Label();
-        lb.Text = "消息字号 60% - 200%";
+        lb.Text = Lang.T("消息字号 60% - 200%");
         lb.Location = new Point(16, 14); lb.AutoSize = true; lb.ForeColor = Ui.Muted;
         Controls.Add(lb);
         Slider = new DarkSlider(60, 200, pct);
@@ -244,7 +312,7 @@ class FontPopup : Form
         Slider.ValueChanged += delegate { if (Apply != null) Apply(Slider.Value); };
         Controls.Add(Slider);
         Label lf = new Label();
-        lf.Text = "消息字体";
+        lf.Text = Lang.T("消息字体");
         lf.Location = new Point(16, 76); lf.AutoSize = true; lf.ForeColor = Ui.Muted;
         Controls.Add(lf);
         CmbFont = new ComboBox();
@@ -290,7 +358,7 @@ class SettingsForm : Form
     public SettingsForm(VrCfg[] cfgs, bool only, Func<bool> og, Action<bool> os, string h, string p, string t)
     {
         this.cfgs = cfgs; onlyGetter = og; onlySetter = os;
-        Text = "VRCT 附属工具 · 配置";
+        Text = Lang.T("VRCT 附属工具 · 配置");
         FormBorderStyle = FormBorderStyle.Sizable;
         MaximizeBox = false;
         MinimumSize = new Size(860, 620);
@@ -303,12 +371,12 @@ class SettingsForm : Form
         Panel nav = new Panel();
         nav.Dock = DockStyle.Left; nav.Width = 180; nav.BackColor = Ui.BgDark;
         Label title = new Label();
-        title.Text = "VRCT 附属工具";
+        title.Text = Lang.T("VRCT 附属工具");
         title.ForeColor = Ui.Accent;
         title.Font = Ui.Make(16, FontStyle.Bold);
         title.Location = new Point(18, 20); title.AutoSize = true;
         nav.Controls.Add(title);
-        Button navConn = NavBtn("连接", 62);
+        Button navConn = NavBtn(Lang.T("连接"), 62);
         Button navVr = NavBtn("Overlay (VR)", 102);
         nav.Controls.Add(navConn); nav.Controls.Add(navVr);
 
@@ -336,22 +404,22 @@ class SettingsForm : Form
         Host = Box(360); Host.Text = h;
         Port = Box(120); Port.Text = p;
         Token = Box(560); Token.Text = t;
-        AddRow(pageConn, Lbl("VRCT 主机 IP（运行 VRCT 的机器）"));
+        AddRow(pageConn, Lbl(Lang.T("VRCT 主机 IP（运行 VRCT 的机器）")));
         AddRow(pageConn, Host);
-        AddRow(pageConn, Lbl("端口"));
+        AddRow(pageConn, Lbl(Lang.T("端口")));
         AddRow(pageConn, Port);
-        AddRow(pageConn, Lbl("访问令牌 Token"));
+        AddRow(pageConn, Lbl(Lang.T("访问令牌 Token")));
         AddRow(pageConn, Token);
-        AddRow(pageConn, Lbl("修改后自动重连；地址自动拼为 ws://主机:端口/?token=…"));
+        AddRow(pageConn, Lbl(Lang.T("修改后自动重连；地址自动拼为 ws://主机:端口/?token=…")));
         Host.TextChanged += delegate { Fire(); };
         Port.TextChanged += delegate { Fire(); };
         Token.TextChanged += delegate { Fire(); };
 
         // VR 页
-        ChkSingle = Chk("启用单行 Overlay", true);
-        ChkMulti = Chk("启用多行 Overlay", true);
-        ChkOnly = Chk("只显示译文", only);
-        ChkLock = Chk("锁定位置（VR 内不可抓取）", false);
+        ChkSingle = Chk(Lang.T("启用单行 Overlay"), true);
+        ChkMulti = Chk(Lang.T("启用多行 Overlay"), true);
+        ChkOnly = Chk(Lang.T("只显示译文"), only);
+        ChkLock = Chk(Lang.T("锁定位置（VR 内不可抓取）"), false);
         pageVr.Controls.Add(ChkSingle, 0, 0);
         pageVr.Controls.Add(ChkMulti, 1, 0);
         pageVr.Controls.Add(ChkOnly, 0, 1);
@@ -363,7 +431,7 @@ class SettingsForm : Form
 
         FlowLayoutPanel flTrack = new FlowLayoutPanel();
         flTrack.AutoSize = true; flTrack.Margin = new Padding(3, 10, 3, 6);
-        RbHmd = Radio("HMD"); RbLeft = Radio("左手"); RbRight = Radio("右手");
+        RbHmd = Radio("HMD"); RbLeft = Radio(Lang.T("左手")); RbRight = Radio(Lang.T("右手"));
         flTrack.Controls.Add(RbHmd); flTrack.Controls.Add(RbLeft); flTrack.Controls.Add(RbRight);
         pageVr.Controls.Add(flTrack, 0, 2);
         RbHmd.CheckedChanged += delegate { if (RbHmd.Checked) { Cur().Tracker = 0; Fire(); } };
@@ -374,20 +442,20 @@ class SettingsForm : Form
         flWhich.AutoSize = true; flWhich.Margin = new Padding(3, 8, 3, 6);
         CmbWhich = new ComboBox();
         CmbWhich.DropDownStyle = ComboBoxStyle.DropDownList;
-        CmbWhich.Items.AddRange(new object[] { "单行", "多行" });
+        CmbWhich.Items.AddRange(new object[] { Lang.T("单行"), Lang.T("多行") });
         CmbWhich.SelectedIndex = 0;
         CmbWhich.Width = 86;
         CmbWhich.BackColor = Ui.Panel; CmbWhich.ForeColor = Ui.Text; CmbWhich.FlatStyle = FlatStyle.Flat;
-        BtnResetPos = Btn("重置位置", 92);
-        BtnResetRot = Btn("重置旋转", 92);
+        BtnResetPos = Btn(Lang.T("重置位置"), 92);
+        BtnResetRot = Btn(Lang.T("重置旋转"), 92);
         flWhich.Controls.Add(CmbWhich); flWhich.Controls.Add(BtnResetPos); flWhich.Controls.Add(BtnResetRot);
         pageVr.Controls.Add(flWhich, 1, 2);
         CmbWhich.SelectedIndexChanged += delegate { LoadOverlay(); };
         BtnResetPos.Click += delegate { VrCfg c = Cur(); if (c.Tracker == 0) { c.PX = 0; c.PY = -0.35f; c.PZ = -0.9f; } else { c.PX = -0.092f; c.PY = -0.065f; c.PZ = 0.309f; } LoadOverlay(); Fire(); };
         BtnResetRot.Click += delegate { VrCfg c = Cur(); if (c.Tracker == 0) { c.RX = c.RY = c.RZ = 0; } else { c.RX = 111.5f; c.RY = 15f; c.RZ = -64.7f; } LoadOverlay(); Fire(); };
 
-        string[] names = { "位置 X (厘米)", "位置 Y (厘米)", "位置 Z (厘米)", "不透明度 (%)", "显示时长 (秒)",
-                           "旋转 X (度)", "旋转 Y (度)", "旋转 Z (度)", "UI 缩放 (%)", "淡出时长 (秒)" };
+        string[] names = { Lang.T("位置 X (厘米)"), Lang.T("位置 Y (厘米)"), Lang.T("位置 Z (厘米)"), Lang.T("不透明度 (%)"), Lang.T("显示时长 (秒)"),
+                           Lang.T("旋转 X (度)"), Lang.T("旋转 Y (度)"), Lang.T("旋转 Z (度)"), Lang.T("UI 缩放 (%)"), Lang.T("淡出时长 (秒)") };
         DarkSlider[] sls = new DarkSlider[10];
         sls[0] = SlPX = new DarkSlider(-150, 150, 0);
         sls[1] = SlPY = new DarkSlider(-150, 150, 0);
@@ -414,11 +482,11 @@ class SettingsForm : Form
             Vals[i].KeyDown += delegate (object s, KeyEventArgs ke) { if (ke.KeyCode == Keys.Enter) { CommitVal(idx); ke.Handled = true; ke.SuppressKeyPress = true; } };
             Vals[i].Leave += delegate { CommitVal(idx); };
         }
-        BtnSample = Btn("发送测试文本到 Overlay", 200);
-        BtnResetAll = Btn("全部恢复默认", 140);
+        BtnSample = Btn(Lang.T("发送测试文本到 Overlay"), 200);
+        BtnResetAll = Btn(Lang.T("全部恢复默认"), 140);
         pageVr.Controls.Add(BtnSample, 0, 8);
         pageVr.Controls.Add(BtnResetAll, 1, 8);
-        Label hint = Lbl("VR 内：激光指向未锁定 Overlay，按住扳机/侧键拖动；显示时长 0=常驻，淡出 0=不渐隐；单行只显示接收消息。滑条：滚轮/方向键微调(Shift×10)、靠近 5 的倍数自动吸附、右侧数值框可直接输入回车生效。");
+        Label hint = Lbl(Lang.T("VR 内：激光指向未锁定 Overlay，按住扳机/侧键拖动；显示时长 0=常驻，淡出 0=不渐隐；单行只显示接收消息。滑条：滚轮/方向键微调(Shift×10)、靠近 5 的倍数自动吸附、右侧数值框可直接输入回车生效。"));
         hint.MaximumSize = new Size(800, 0);
         pageVr.Controls.Add(hint, 0, 9);
         pageVr.SetColumnSpan(hint, 2);
@@ -582,16 +650,19 @@ class MainForm : Form
     int scrollOffset, maxOffset;
     bool autoScroll = true;
     bool connected, closing;
-    string statusText = "连接中…";
+    string statusText = Lang.T("连接中…");
+    int wsMode;
+    ContextMenuStrip menu;
+    ComboBox cmbLang;
     int total;
     ClientWebSocket ws;
     string cfgPath;
 
     Button btnMin, btnMax, btnClose, btnFont, btnCfg, btnSend;
     Toggle tgSingle, tgMulti, tgOnly, tgPin, tgSample;
-    // 仿 VRCT：开关开启后按 6s 间隔持续发送固定文本"示例文本"到头显；关闭即停、存量按默认淡出
+    // 仿 VRCT：开关开启后按 1s 间隔持续发送示例文本（原文=译文=当前 UI 语言示例）到头显；关闭即停、存量按默认淡出
     readonly Timer sampleTimer = new Timer();
-    void SampleTick(object s, EventArgs e) { AddMsg("", "示例文本", false); }
+    void SampleTick(object s, EventArgs e) { AddMsg(Lang.Sample, Lang.Sample, false); }
     TextBox txtInput;
     Panel logPanel, bottomPanel, sidePanel;
     FontPopup fontPopup;
@@ -654,7 +725,7 @@ class MainForm : Form
         cfgs[1].Tracker = 1; cfgs[1].PX = -0.092f; cfgs[1].PY = -0.065f; cfgs[1].PZ = 0.309f;
         cfgs[1].RX = 111.5f; cfgs[1].RY = 15f; cfgs[1].RZ = -64.7f;
         cfgs[1].Opacity = 100; cfgs[1].Display = 24; cfgs[1].Scale = 88; cfgs[1].Fade = 0;
-        Text = "VRCT 附属字幕";
+        Text = Lang.T("VRCT 附属字幕");
         FormBorderStyle = FormBorderStyle.None;
         BackColor = Ui.Bg;
         MinimumSize = new Size(760, 480);
@@ -689,7 +760,7 @@ class MainForm : Form
         tgMulti.Toggled += delegate { cfgs[1].Enabled = tgMulti.On; SyncSettings(); SaveCfg(); };
         tgOnly.Toggled += delegate { onlyTrans = tgOnly.On; SyncSettings(); contentVer++; SaveCfg(); };
         tgPin.Toggled += delegate { TopMost = tgPin.On; };
-        sampleTimer.Interval = 6000;
+        sampleTimer.Interval = 1000;
         sampleTimer.Tick += SampleTick;
         tgSample.Toggled += delegate
         {
@@ -699,7 +770,7 @@ class MainForm : Form
         sidePanel.Controls.Add(tgSingle); sidePanel.Controls.Add(tgMulti);
         sidePanel.Controls.Add(tgOnly); sidePanel.Controls.Add(tgPin); sidePanel.Controls.Add(tgSample);
         btnCfg = new Button();
-        btnCfg.Text = "配置";
+        btnCfg.Text = Lang.T("配置");
         btnCfg.FlatStyle = FlatStyle.Flat;
         btnCfg.FlatAppearance.BorderSize = 0;
         btnCfg.BackColor = Ui.Panel;
@@ -710,9 +781,26 @@ class MainForm : Form
         sidePanel.Controls.Add(btnCfg);
         Controls.Add(sidePanel);
 
-        btnFont = ToolBtn("字体字号");
+        btnFont = ToolBtn(Lang.T("字体字号"));
         btnFont.Click += delegate { ShowFontPopup(); };
         Controls.Add(btnFont);
+        cmbLang = new ComboBox();
+        cmbLang.DropDownStyle = ComboBoxStyle.DropDownList;
+        cmbLang.FlatStyle = FlatStyle.Flat;
+        cmbLang.BackColor = Ui.Panel; cmbLang.ForeColor = Ui.Text;
+        cmbLang.Font = Ui.Make(13, FontStyle.Regular);
+        cmbLang.Items.AddRange(new object[] { "简体中文", "日本語", "English" });
+        cmbLang.SelectedIndex = Lang.Idx;
+        cmbLang.Width = 96;
+        cmbLang.SelectedIndexChanged += delegate
+        {
+            Lang.Idx = cmbLang.SelectedIndex;
+            SaveCfg(); RefreshLang();
+            if (settings != null && !settings.IsDisposed) { settings.Close(); settings = null; }
+            if (fontPopup != null && !fontPopup.IsDisposed) { fontPopup.Close(); fontPopup = null; }
+            contentVer++; sidePanel.Invalidate(); logPanel.Invalidate();
+        };
+        Controls.Add(cmbLang);
 
         logPanel = new Panel();
         logPanel.BackColor = Ui.Bg;
@@ -720,10 +808,11 @@ class MainForm : Form
         logPanel.MouseWheel += LogWheel;
         logPanel.MouseDown += delegate(object s, MouseEventArgs e) { logPanel.Focus(); };
         ContextMenuStrip menu = new ContextMenuStrip();
-        menu.Items.Add("清屏", null, delegate { msgs.Clear(); scrollOffset = 0; contentVer++; logPanel.Invalidate(); });
-        menu.Items.Add("立即重连", null, delegate { AbortWs(); });
+        this.menu = menu;
+        menu.Items.Add(Lang.T("清屏"), null, delegate { msgs.Clear(); scrollOffset = 0; contentVer++; logPanel.Invalidate(); });
+        menu.Items.Add(Lang.T("立即重连"), null, delegate { AbortWs(); });
         menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add("配置…", null, delegate { ShowSettings(); });
+        menu.Items.Add(Lang.T("配置…"), null, delegate { ShowSettings(); });
         logPanel.ContextMenuStrip = menu;
         Controls.Add(logPanel);
 
@@ -787,7 +876,7 @@ class MainForm : Form
     protected override void OnHandleCreated(EventArgs e)
     {
         base.OnHandleCreated(e);
-        try { SendMessage(txtInput.Handle, 0x1501, (IntPtr)1, "输入消息（回车本地测试，不会发进 VRChat）"); }
+        try { SendMessage(txtInput.Handle, 0x1501, (IntPtr)1, Lang.T("输入消息（回车本地测试，不会发进 VRChat）")); }
         catch { }
     }
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
@@ -866,6 +955,7 @@ class MainForm : Form
         tgSample.Location = new Point(SideW - 62, 198);
         btnCfg.Bounds = new Rectangle(16, h - TitleH - 60, SideW - 32, 36);
         btnFont.Location = new Point(w - 108, TitleH + 9); btnFont.Width = 96;
+        cmbLang.Location = new Point(w - 212, TitleH + 9);
         logPanel.Bounds = new Rectangle(SideW, TitleH + ToolH, w - SideW, h - TitleH - ToolH - BottomH);
         bottomPanel.Bounds = new Rectangle(SideW, h - BottomH, w - SideW, BottomH);
         txtInput.Bounds = new Rectangle(16, 12, w - SideW - 16 - 60 - 12, 34);
@@ -876,7 +966,7 @@ class MainForm : Form
     {
         Graphics g = e.Graphics;
         g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
-        string[] names = { "单行 Overlay", "多行 Overlay", "只显示译文", "置顶窗口", "示例文本" };
+        string[] names = { Lang.T("单行 Overlay"), Lang.T("多行 Overlay"), Lang.T("只显示译文"), Lang.T("置顶窗口"), Lang.T("示例文本") };
         using (SolidBrush b = new SolidBrush(Ui.Text))
             for (int i = 0; i < 5; i++) g.DrawString(names[i], fUi, b, 16, 26 + i * 44);
         using (Pen p = new Pen(Ui.Border, 1f))
@@ -887,7 +977,7 @@ class MainForm : Form
         using (SolidBrush b = new SolidBrush(Ui.Muted))
         {
             g.DrawString("VRCT 附属 · v1.0", fTime, b, 16, sidePanel.Height - 26);
-            string st = vrReady ? "VR 已连接" : "VR 未连接";
+            string st = vrReady ? Lang.T("VR 已连接") : Lang.T("VR 未连接");
             g.DrawString(st, fTime, b, 16, 254);
         }
     }
@@ -979,9 +1069,7 @@ class MainForm : Form
 
     void SendSample()
     {
-        AddMsg("こんにちは、元気ですか？", "你好，最近好吗？", false);
-        AddMsg("ゴミ袋を持ってきて", "请把垃圾袋带来", false);
-        AddMsg("谢谢，马上就好", "ありがとう、すぐにできます", true);
+        AddMsg(Lang.Sample, Lang.Sample, false);
     }
 
     string BuildWs()
@@ -1006,6 +1094,7 @@ class MainForm : Form
                 cfgs[1] = VrCfg.Parse(l[8], cfgs[1]);
             }
             if (l.Length >= 10 && l[9].Trim().Length > 0) cfgFont = l[9].Trim();
+            if (l.Length >= 11) { int li; if (int.TryParse(l[10].Trim(), out li)) Lang.Idx = Math.Max(0, Math.Min(2, li)); }
             Ui.MsgFontName = cfgFont;
         }
         catch { }
@@ -1021,7 +1110,7 @@ class MainForm : Form
             File.WriteAllLines(cfgPath, new string[] {
                 b.X.ToString(), b.Y.ToString(), msgPx.ToString("0.#"),
                 cfgHost, cfgPort, cfgToken, onlyTrans ? "1" : "0",
-                cfgs[0].Serialize(), cfgs[1].Serialize(), cfgFont });
+                cfgs[0].Serialize(), cfgs[1].Serialize(), cfgFont, Lang.Idx.ToString() });
         }
         catch { }
     }
@@ -1035,7 +1124,7 @@ class MainForm : Form
             {
                 ws = new ClientWebSocket();
                 await ws.ConnectAsync(new Uri(wsUrl), System.Threading.CancellationToken.None);
-                SetStatus(true, "已连接 · " + cfgHost);
+                SetStatus(1);
                 while (ws.State == WebSocketState.Open && !closing)
                 {
                     MemoryStream ms = new MemoryStream();
@@ -1052,12 +1141,28 @@ class MainForm : Form
             }
             catch { }
             if (closing) break;
-            SetStatus(false, "已断开 · 3 秒后重连");
+            SetStatus(2);
             await Task.Delay(3000);
         }
     }
     void AbortWs() { try { if (ws != null) ws.Abort(); } catch { } }
-    void SetStatus(bool on, string t) { connected = on; statusText = t; bottomPanel.Invalidate(); }
+    void SetStatus(int m) { wsMode = m; connected = m == 1; statusText = m == 1 ? Lang.T("已连接") + " · " + cfgHost : m == 2 ? Lang.T("已断开 · 3 秒后重连") : Lang.T("连接中…"); bottomPanel.Invalidate(); }
+
+    void RefreshLang()
+    {
+        Text = Lang.T("VRCT 附属字幕");
+        btnCfg.Text = Lang.T("配置");
+        btnFont.Text = Lang.T("字体字号");
+        if (menu != null && menu.Items.Count >= 4)
+        {
+            menu.Items[0].Text = Lang.T("清屏");
+            menu.Items[1].Text = Lang.T("立即重连");
+            menu.Items[3].Text = Lang.T("配置…");
+        }
+        try { SendMessage(txtInput.Handle, 0x1501, (IntPtr)1, Lang.T("输入消息（回车本地测试，不会发进 VRChat）")); } catch { }
+        SetStatus(wsMode);
+        sidePanel.Invalidate(); logPanel.Invalidate(); bottomPanel.Invalidate(); Invalidate();
+    }
 
     void HandleMessage(string json)
     {
@@ -1070,19 +1175,7 @@ class MainForm : Form
         string orig = Str(d, "message").Trim();
         string trans = PickZh(d);
         if (orig.Length == 0 && trans.Length == 0) return;
-        if (IsDemoText(orig) || IsDemoText(trans)) return;
         AddMsg(orig, trans, type == "SENT");
-    }
-    static bool IsDemoText(string s)
-    {
-        if (s.IndexOf("演示消息", StringComparison.Ordinal) >= 0) return true;
-        if (s.IndexOf("请支持", StringComparison.Ordinal) >= 0) return true;
-        if (s.IndexOf("支持本项目", StringComparison.Ordinal) >= 0) return true;
-        if (s.IndexOf("谢谢观看", StringComparison.Ordinal) >= 0) return true;
-        if (s.IndexOf("demo message", StringComparison.OrdinalIgnoreCase) >= 0) return true;
-        if (s.IndexOf("support this project", StringComparison.OrdinalIgnoreCase) >= 0) return true;
-        if (s.IndexOf("thanks for watching", StringComparison.OrdinalIgnoreCase) >= 0) return true;
-        return false;
     }
     void AddMsg(string orig, string trans, bool sent)
     {
@@ -1161,7 +1254,7 @@ class MainForm : Form
         if (n == 0)
         {
             using (SolidBrush b = new SolidBrush(Ui.Muted))
-                g.DrawString("等待语音输入…  可在下方输入框或配置页发送测试文本", fOrig, b, pad, pad);
+                g.DrawString(Lang.T("等待语音输入…  可在下方输入框或配置页发送测试文本"), fOrig, b, pad, pad);
             return;
         }
         float y = -scrollOffset;
@@ -1172,7 +1265,7 @@ class MainForm : Form
             if (y + hh >= 0 && y <= h)
             {
                 float ty = y + 8;
-                string tag = m.Sent ? "发送" : "接收";
+                string tag = m.Sent ? Lang.T("发送") : Lang.T("接收");
                 using (SolidBrush b = new SolidBrush(m.Sent ? Ui.Accent : Ui.TagRecv)) g.DrawString(tag, fTag, b, pad, ty);
                 SizeF tgs = g.MeasureString(tag, fTag);
                 using (SolidBrush b = new SolidBrush(Ui.Muted)) g.DrawString(m.Time, fTime, b, pad + tgs.Width + 8, ty);
@@ -1215,7 +1308,7 @@ class MainForm : Form
         Color dot = connected ? Ui.Accent : Ui.Danger;
         using (SolidBrush b = new SolidBrush(dot)) g.FillEllipse(b, 18, BottomH - 24, 8, 8);
         using (SolidBrush b = new SolidBrush(Ui.Muted)) g.DrawString(statusText, fTime, b, 32, BottomH - 26);
-        string right = total + " 条消息";
+        string right = Lang.Count(total);
         SizeF rs = g.MeasureString(right, fTime);
         using (SolidBrush b = new SolidBrush(Ui.Muted)) g.DrawString(right, fTime, b, w - 18 - rs.Width, BottomH - 26);
         using (Pen p = new Pen(Ui.Border, 1f)) g.DrawLine(p, 0, 0, w, 0);
@@ -1229,8 +1322,8 @@ class MainForm : Form
         using (SolidBrush b = new SolidBrush(Ui.BgDark)) g.FillRectangle(b, 0, 0, Width, TitleH);
         using (SolidBrush b = new SolidBrush(Ui.Accent))
         using (GraphicsPath p = RoundRect(new RectangleF(14, 12, 16, 16), 4)) g.FillPath(b, p);
-        using (SolidBrush b = new SolidBrush(Ui.Text)) g.DrawString("VRCT 附属字幕", fTitle, b, 38, 10);
-        using (SolidBrush b = new SolidBrush(Ui.Muted)) g.DrawString("转录与翻译日志", fTime, b, SideW + 18, TitleH + 16);
+        using (SolidBrush b = new SolidBrush(Ui.Text)) g.DrawString(Lang.T("VRCT 附属字幕"), fTitle, b, 38, 10);
+        using (SolidBrush b = new SolidBrush(Ui.Muted)) g.DrawString(Lang.T("转录与翻译日志"), fTime, b, SideW + 18, TitleH + 16);
         using (Pen p = new Pen(Ui.Border, 1f)) g.DrawLine(p, SideW, TitleH + ToolH - 1, Width, TitleH + ToolH - 1);
     }
 
@@ -1311,8 +1404,8 @@ class MainForm : Form
                 OpenVR.Init(ref err, EVRApplicationType.VRApplication_Background);
                 if (err != EVRInitError.None) return;
                 vrReady = true;
-                ov[0] = GetOrCreate("vrct.comp.single", "VRCT 附属 · 单行");
-                ov[1] = GetOrCreate("vrct.comp.multi", "VRCT 附属 · 多行");
+                ov[0] = GetOrCreate("vrct.comp.single", Lang.T("VRCT 附属 · 单行"));
+                ov[1] = GetOrCreate("vrct.comp.multi", Lang.T("VRCT 附属 · 多行"));
                 if (ov[0] != 0) { OpenVR.Overlay.SetOverlayWidthInMeters(ov[0], 0.5f); OpenVR.Overlay.SetOverlayInputMethod(ov[0], VROverlayInputMethod.None); }
                 if (ov[1] != 0) { OpenVR.Overlay.SetOverlayWidthInMeters(ov[1], 0.33f); OpenVR.Overlay.SetOverlayInputMethod(ov[1], VROverlayInputMethod.None); }
                 lastIdx[0] = lastIdx[1] = 0xFFFFFFFF;
@@ -1546,7 +1639,7 @@ class MainForm : Form
             {
                 if (take.Count == 0)
                 {
-                    using (SolidBrush b = new SolidBrush(Ui.Muted)) g.DrawString("等待语音输入…", fo, b, pad, pad);
+                    using (SolidBrush b = new SolidBrush(Ui.Muted)) g.DrawString(Lang.T("等待语音输入…"), fo, b, pad, pad);
                     return bmp;
                 }
                 float y = pad;
