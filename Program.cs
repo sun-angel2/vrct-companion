@@ -973,7 +973,13 @@ class MainForm : Form
         string orig = Str(d, "message").Trim();
         string trans = PickZh(d);
         if (orig.Length == 0 && trans.Length == 0) return;
+        if (IsDemoText(orig) || IsDemoText(trans)) return;
         AddMsg(orig, trans, type == "SENT");
+    }
+    static bool IsDemoText(string s)
+    {
+        if (s.IndexOf("演示消息", StringComparison.Ordinal) >= 0) return true;
+        return s.Trim().Equals("This is a demo message.", StringComparison.OrdinalIgnoreCase);
     }
     void AddMsg(string orig, string trans, bool sent)
     {
@@ -1182,8 +1188,8 @@ class MainForm : Form
     float[] OverlayMatrix(int i)
     {
         VrCfg c = cfgs[i];
-        float[] baseR = i == 1 ? RotX(90) : new float[] { 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0 };
-        float[] baseT = i == 1 ? Trans(0, -0.07f, 0) : Trans(0, 0, 0);
+        float[] baseR = new float[] { 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0 };
+        float[] baseT = Trans(0, 0, 0);
         float[] user = Mul(Mul(RotZ(c.RZ), RotY(c.RY)), RotX(c.RX));
         return Mul(Mul(Trans(baseT[3] + c.PX, baseT[7] + c.PY, baseT[11] + c.PZ), baseR), user);
     }
@@ -1244,7 +1250,7 @@ class MainForm : Form
                     OpenVR.Overlay.SetOverlayTransformTrackedDeviceRelative(h, idx, ref m);
                     lastIdx[i] = idx; tDirty[i] = false;
                 }
-                // 腕表策略：面板贴掌心侧(-Y)，仅翻腕掌心朝脸(手柄根部朝上)时显示；滞回阈值防抖
+                // 腕表策略(仿 VRCT 默认)：面板与手柄同向(+Z 面)，翻腕根部朝上、+Z 朝脸才显示；滞回防抖
                 if (c.Tracker != 0 && poses[0].bPoseIsValid)
                 {
                     HmdMatrix34_t tp = poses[idx].mDeviceToAbsoluteTracking;
@@ -1265,7 +1271,7 @@ class MainForm : Form
                     if (!want)
                     { if (shown[i]) { OpenVR.Overlay.HideOverlay(h); shown[i] = false; } continue; }
                 }
-                if (grabOverlay == -1 && !c.Locked)
+                if (grabOverlay == -1 && !c.Locked && c.Tracker != 0)
                 {
                     for (int ci = 0; ci < 2; ci++)
                     {
