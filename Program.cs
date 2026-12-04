@@ -42,6 +42,8 @@ static class Ui
     public static readonly Color Border = Color.FromArgb(60, 63, 68);
     public static readonly Color Text = Color.FromArgb(235, 237, 240);
     public static readonly Color Muted = Color.FromArgb(154, 160, 166);
+    public static readonly Color OrigText = Color.FromArgb(138, 180, 248); // 原文：柔蓝
+    public static readonly Color TransText = Color.FromArgb(255, 213, 145); // 译文：暖琥珀
     public static readonly Color Accent = Color.FromArgb(77, 182, 172);
     public static readonly Color TagRecv = Color.FromArgb(192, 101, 192);
     public static readonly Color Danger = Color.FromArgb(232, 17, 35);
@@ -1272,12 +1274,12 @@ class MainForm : Form
                 ty += tagH[i];
                 if (oh[i] > 0)
                 {
-                    using (SolidBrush b = new SolidBrush(Ui.Muted))
+                    using (SolidBrush b = new SolidBrush(Ui.OrigText))
                         g.DrawString(m.Orig, fOrig, b, new RectangleF(pad, ty, mw, oh[i]));
                     ty += oh[i];
                 }
                 string tr2 = m.Trans.Length > 0 ? m.Trans : m.Orig;
-                using (SolidBrush b = new SolidBrush(Ui.Text))
+                using (SolidBrush b = new SolidBrush(Ui.TransText))
                     g.DrawString(tr2, fTrans, b, new RectangleF(pad, ty, mw, th[i]));
                 using (Pen p = new Pen(Color.FromArgb(70, Ui.Border), 1f))
                     g.DrawLine(p, pad, y + hh - 1, w - pad, y + hh - 1);
@@ -1476,7 +1478,7 @@ class MainForm : Form
                     else wristChange[i] = 0;
                     float tgt = wristFacing[i] ? 1f : 0f;
                     if (tgt == 0f) wristAlpha[i] = 0f; // 隐藏瞬间消失，无渐隐动画
-                    else wristAlpha[i] = Math.Min(1f, wristAlpha[i] + 0.4f);
+                    else wristAlpha[i] = 1f; // 显示也瞬间出现，无淡入动画
                     if (wristAlpha[i] <= 0.01f)
                     { if (shown[i]) { OpenVR.Overlay.HideOverlay(h); shown[i] = false; } continue; }
                 }
@@ -1648,11 +1650,11 @@ class MainForm : Form
                     Msg m = take[k];
                     if (oh[k] > 0)
                     {
-                        using (SolidBrush b = new SolidBrush(Ui.Muted)) g.DrawString(m.Orig, fo, b, new RectangleF(pad, y, mw, oh[k]));
+                        using (SolidBrush b = new SolidBrush(Ui.OrigText)) g.DrawString(m.Orig, fo, b, new RectangleF(pad, y, mw, oh[k]));
                         y += oh[k];
                     }
                     string tr = m.Trans.Length > 0 ? m.Trans : m.Orig;
-                    using (SolidBrush b = new SolidBrush(Ui.Text)) g.DrawString(tr, ft, b, new RectangleF(pad, y, mw, th[k]));
+                    using (SolidBrush b = new SolidBrush(Ui.TransText)) g.DrawString(tr, ft, b, new RectangleF(pad, y, mw, th[k]));
                     y += th[k] + 24;
                 }
             }
