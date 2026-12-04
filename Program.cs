@@ -1188,8 +1188,8 @@ class MainForm : Form
     float[] OverlayMatrix(int i)
     {
         VrCfg c = cfgs[i];
-        float[] baseR = new float[] { 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0 };
-        float[] baseT = Trans(0, 0, 0);
+        float[] baseR = i == 1 ? new float[] { 0.431f, -0.757f, 0.44f, 0, 0, 0.562f, 0.85f, 0, -0.903f, -0.361f, 0.21f, 0 } : new float[] { 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0 };
+        float[] baseT = i == 1 ? Trans(0, 0.05f, 0) : Trans(0, 0, 0);
         float[] user = Mul(Mul(RotZ(c.RZ), RotY(c.RY)), RotX(c.RX));
         return Mul(Mul(Trans(baseT[3] + c.PX, baseT[7] + c.PY, baseT[11] + c.PZ), baseR), user);
     }
@@ -1250,7 +1250,7 @@ class MainForm : Form
                     OpenVR.Overlay.SetOverlayTransformTrackedDeviceRelative(h, idx, ref m);
                     lastIdx[i] = idx; tDirty[i] = false;
                 }
-                // 腕表策略(仿 VRCT 默认)：面板与手柄同向(+Z 面)，翻腕根部朝上、+Z 朝脸才显示；滞回防抖
+                // 腕表策略：低头注视手腕(视线落在面板上且距头<0.7m)才显示，平视/正手自动隐藏；滞回防抖
                 if (c.Tracker != 0 && poses[0].bPoseIsValid)
                 {
                     HmdMatrix34_t tp = poses[idx].mDeviceToAbsoluteTracking;
@@ -1265,8 +1265,9 @@ class MainForm : Form
                     float vy = poses[0].mDeviceToAbsoluteTracking.m7 - py;
                     float vz = poses[0].mDeviceToAbsoluteTracking.m11 - pz;
                     float vl = (float)Math.Sqrt(vx * vx + vy * vy + vz * vz);
-                    float dot = vl > 0.001f ? (nx * vx + ny * vy + nz * vz) / vl : 1f;
-                    bool want = wristFacing[i] ? dot > 0.35f : dot >= 0.5f;
+                    float hz0 = poses[0].mDeviceToAbsoluteTracking.m2, hz1 = poses[0].mDeviceToAbsoluteTracking.m6, hz2 = poses[0].mDeviceToAbsoluteTracking.m10;
+                    float gaze = vl > 0.001f ? (hz0 * vx + hz1 * vy + hz2 * vz) / vl : 1f;
+                    bool want = wristFacing[i] ? (gaze > 0.707f && vl < 0.75f) : (gaze >= 0.819f && vl < 0.7f);
                     wristFacing[i] = want;
                     if (!want)
                     { if (shown[i]) { OpenVR.Overlay.HideOverlay(h); shown[i] = false; } continue; }
