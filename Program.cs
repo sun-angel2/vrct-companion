@@ -200,7 +200,7 @@ class FontPopup : Form
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false; MinimizeBox = false;
         StartPosition = FormStartPosition.CenterParent;
-        ShowInTaskbar = false; TopMost = true;
+        ShowInTaskbar = false;
         ClientSize = new Size(320, 140);
         BackColor = Ui.Bg; ForeColor = Ui.Text;
         Font = Ui.Make(13, FontStyle.Regular);
@@ -264,7 +264,7 @@ class SettingsForm : Form
         MaximizeBox = false;
         MinimumSize = new Size(860, 620);
         StartPosition = FormStartPosition.CenterParent;
-        ShowInTaskbar = false; TopMost = true;
+        ShowInTaskbar = false;
         ClientSize = new Size(900, 640);
         BackColor = Ui.Bg; ForeColor = Ui.Text;
         Font = Ui.Make(14, FontStyle.Regular);
@@ -608,7 +608,7 @@ class MainForm : Form
         MinimumSize = new Size(760, 480);
         StartPosition = FormStartPosition.Manual;
         Size = new Size(1000, 700);
-        TopMost = true;
+        TopMost = false; // 启动默认不置顶，可用侧栏"置顶窗口"开关手动开启
         ShowInTaskbar = true;
         try { Icon = SystemIcons.Application; }
         catch { }
