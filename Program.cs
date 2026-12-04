@@ -12,7 +12,6 @@ using System.IO;
 using System.Net.WebSockets;
 using System.Runtime.InteropServices;
 using System.Text;
-using Thread = System.Threading.Thread;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
@@ -353,8 +352,8 @@ class SettingsForm : Form
         flWhich.Controls.Add(CmbWhich); flWhich.Controls.Add(BtnResetPos); flWhich.Controls.Add(BtnResetRot);
         pageVr.Controls.Add(flWhich, 1, 2);
         CmbWhich.SelectedIndexChanged += delegate { LoadOverlay(); };
-        BtnResetPos.Click += delegate { VrCfg c = Cur(); c.PX = 0; c.PY = c.Tracker == 0 ? -0.35f : 0; c.PZ = c.Tracker == 0 ? -0.9f : 0; LoadOverlay(); Fire(); };
-        BtnResetRot.Click += delegate { VrCfg c = Cur(); c.RX = c.RY = c.RZ = 0; LoadOverlay(); Fire(); };
+        BtnResetPos.Click += delegate { VrCfg c = Cur(); c.PX = 0; c.PY = c.Tracker == 0 ? -0.35f : -0.09f; c.PZ = c.Tracker == 0 ? -0.9f : 0; LoadOverlay(); Fire(); };
+        BtnResetRot.Click += delegate { VrCfg c = Cur(); c.RX = c.Tracker == 0 ? 0 : 90; c.RY = c.RZ = 0; LoadOverlay(); Fire(); };
 
         string[] names = { "位置 X (厘米)", "位置 Y (厘米)", "位置 Z (厘米)", "不透明度 (%)", "显示时长 (秒)",
                            "旋转 X (度)", "旋转 Y (度)", "旋转 Z (度)", "UI 缩放 (%)", "淡出时长 (秒)" };
@@ -554,44 +553,6 @@ class MainForm : Form
     bool[] wristFacing = new bool[2];
     int[] wristChange = new int[2];
     float[] wristAlpha = new float[2];
-    Thread vrFollow;
-    // 仿 VRCT place_popup：腕上 0.18m、face_head billboard；90Hz 线程更新保证平滑（VRCT 主循环同做法）
-    void VrFollowLoop()
-    {
-        while (!closing)
-        {
-            Thread.Sleep(11);
-            try
-            {
-                if (!vrReady || ov[1] == 0) continue;
-                VrCfg c = cfgs[1];
-                if (!c.Enabled || c.Tracker == 0) continue;
-                TrackedDevicePose_t[] p = new TrackedDevicePose_t[16];
-                OpenVR.System.GetDeviceToAbsoluteTrackingPose(ETrackingUniverseOrigin.TrackingUniverseStanding, 0f, p);
-                uint idx = c.Tracker == 1 ? OpenVR.System.GetTrackedDeviceIndexForControllerRole(ETrackedControllerRole.LeftHand) : OpenVR.System.GetTrackedDeviceIndexForControllerRole(ETrackedControllerRole.RightHand);
-                if (idx >= 16 || !p[idx].bPoseIsValid || !p[0].bPoseIsValid) continue;
-                HmdMatrix34_t hp = p[idx].mDeviceToAbsoluteTracking;
-                HmdMatrix34_t hd = p[0].mDeviceToAbsoluteTracking;
-                float px = hp.m3 + c.PX, py = hp.m7 + 0.18f + c.PY, pz = hp.m11 + c.PZ;
-                float zx = hd.m3 - px, zy = hd.m7 - py, zz = hd.m11 - pz;
-                float zl = (float)Math.Sqrt(zx * zx + zy * zy + zz * zz);
-                if (zl < 1e-4f) { zx = 0; zy = 0; zz = 1; zl = 1; }
-                zx /= zl; zy /= zl; zz /= zl;
-                float ux = hd.m1, uy = hd.m5, uz = hd.m9;
-                float xx = uy * zz - uz * zy, xy = uz * zx - ux * zz, xz = ux * zy - uy * zx;
-                float xl = (float)Math.Sqrt(xx * xx + xy * xy + xz * xz);
-                if (xl < 1e-4f) { xx = 1; xy = 0; xz = 0; xl = 1; }
-                xx /= xl; xy /= xl; xz /= xl;
-                float yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx;
-                HmdMatrix34_t m = new HmdMatrix34_t();
-                m.m0 = xx; m.m1 = yx; m.m2 = zx; m.m3 = px;
-                m.m4 = xy; m.m5 = yy; m.m6 = zy; m.m7 = py;
-                m.m8 = xz; m.m9 = yz; m.m10 = zz; m.m11 = pz;
-                OpenVR.Overlay.SetOverlayTransformAbsolute(ov[1], ETrackingUniverseOrigin.TrackingUniverseStanding, ref m);
-            }
-            catch { }
-        }
-    }
     bool[] tDirty = new bool[2];
     float[] lastAlpha = new float[2];
     int[] renderedVer = new int[2];
@@ -608,7 +569,7 @@ class MainForm : Form
         cfgs[0] = new VrCfg();
         cfgs[0].Tracker = 0; cfgs[0].PY = -0.35f; cfgs[0].PZ = -0.9f; cfgs[0].Opacity = 85; cfgs[0].Display = 8; cfgs[0].Fade = 1;
         cfgs[1] = new VrCfg();
-        cfgs[1].Tracker = 1; cfgs[1].Opacity = 90;
+        cfgs[1].Tracker = 1; cfgs[1].Opacity = 90; cfgs[1].PY = -0.09f; cfgs[1].RX = 90;
         Text = "VRCT 附属字幕";
         FormBorderStyle = FormBorderStyle.None;
         BackColor = Ui.Bg;
@@ -911,7 +872,7 @@ class MainForm : Form
             settings.BtnResetAll.Click += delegate
             {
                 cfgs[0] = new VrCfg(); cfgs[0].Tracker = 0; cfgs[0].PY = -0.35f; cfgs[0].PZ = -0.9f; cfgs[0].Opacity = 85; cfgs[0].Display = 8; cfgs[0].Fade = 1;
-                cfgs[1] = new VrCfg(); cfgs[1].Tracker = 1; cfgs[1].Opacity = 90;
+                cfgs[1] = new VrCfg(); cfgs[1].Tracker = 1; cfgs[1].Opacity = 90; cfgs[1].PY = -0.09f; cfgs[1].RX = 90;
                 settings.LoadToggles(); settings.LoadOverlay();
                 tDirty[0] = tDirty[1] = true; contentVer++; RefreshToggles(); SaveCfg();
             };
@@ -1256,7 +1217,6 @@ class MainForm : Form
                 lastIdx[0] = lastIdx[1] = 0xFFFFFFFF;
                 tDirty[0] = tDirty[1] = true;
                 renderedVer[0] = renderedVer[1] = -1;
-                if (vrFollow == null) { vrFollow = new Thread(VrFollowLoop); vrFollow.IsBackground = true; vrFollow.Start(); }
                 sidePanel.Invalidate();
             }
             catch { vrReady = false; }
@@ -1287,7 +1247,7 @@ class MainForm : Form
                 uint idx = c.Tracker == 0 ? 0u : (c.Tracker == 1 ? left : right);
                 if (idx == 0xFFFFFFFF || idx >= 16 || !poses[idx].bPoseIsValid)
                 { if (shown[i]) { OpenVR.Overlay.HideOverlay(h); shown[i] = false; } continue; }
-                if (i == 0 && (idx != lastIdx[i] || tDirty[i]))
+                if (idx != lastIdx[i] || tDirty[i])
                 {
                     HmdMatrix34_t m = ToHmd(OverlayMatrix(i));
                     OpenVR.Overlay.SetOverlayTransformTrackedDeviceRelative(h, idx, ref m);
@@ -1306,8 +1266,8 @@ class MainForm : Form
                     }
                     else wristChange[i] = 0;
                     float tgt = wristFacing[i] ? 1f : 0f;
-                    float d = tgt - wristAlpha[i];
-                    wristAlpha[i] += Math.Max(-0.4f, Math.Min(0.4f, d));
+                    if (tgt == 0f) wristAlpha[i] = 0f; // 隐藏瞬间消失，无渐隐动画
+                    else wristAlpha[i] = Math.Min(1f, wristAlpha[i] + 0.4f);
                     if (wristAlpha[i] <= 0.01f)
                     { if (shown[i]) { OpenVR.Overlay.HideOverlay(h); shown[i] = false; } continue; }
                 }
@@ -1423,8 +1383,37 @@ class MainForm : Form
     {
         bool single = i == 0;
         int w = single ? 800 : 640;
-        int h = single ? 170 : 360;
         float sc = cfgs[i].Scale / 100f;
+        float ts = (single ? 36f : 16f) * sc;
+        float pad = 20, mw = w - pad * 2;
+        List<Msg> take = new List<Msg>();
+        if (single)
+        {
+            for (int k = msgs.Count - 1; k >= 0; k--) if (!msgs[k].Sent) { take.Add(msgs[k]); break; }
+        }
+        else
+        {
+            for (int k = Math.Max(0, msgs.Count - 6); k < msgs.Count; k++) take.Add(msgs[k]);
+        }
+        // 先按换行后实际行数测量总高，再定贴图高度：长文本自动加高面板，保证全部文字入框不叠字
+        float[] oh = new float[take.Count], th = new float[take.Count];
+        float totalH = 0;
+        using (Bitmap tmp = new Bitmap(1, 1))
+        using (Graphics gm = Graphics.FromImage(tmp))
+        using (Font ftm = Ui.MakeMsg(ts, FontStyle.Bold))
+        using (Font fom = Ui.MakeMsg(ts * 0.72f, FontStyle.Regular))
+        {
+            gm.TextRenderingHint = TextRenderingHint.AntiAlias;
+            for (int k = 0; k < take.Count; k++)
+            {
+                Msg m = take[k];
+                oh[k] = (!onlyTrans && m.Orig.Length > 0) ? gm.MeasureString(m.Orig, fom, (int)mw).Height + 4 : 0;
+                th[k] = gm.MeasureString(m.Trans.Length > 0 ? m.Trans : m.Orig, ftm, (int)mw).Height + 4;
+                totalH += oh[k] + th[k] + 12;
+            }
+        }
+        int h = take.Count == 0 ? (single ? 170 : 120) : (int)Math.Ceiling(totalH + pad * 2 - 12);
+        h = Math.Max(single ? 170 : 120, Math.Min(h, 4096));
         Bitmap bmp = new Bitmap(w, h, PixelFormat.Format32bppArgb);
         using (Graphics g = Graphics.FromImage(bmp))
         {
@@ -1435,35 +1424,15 @@ class MainForm : Form
                 using (SolidBrush b = new SolidBrush(Color.FromArgb(235, Ui.Bg))) g.FillPath(b, p);
                 using (Pen edge = new Pen(Ui.Border, 2f)) g.DrawPath(edge, p);
             }
-            float ts = (single ? 36f : 16f) * sc;
             using (Font ft = Ui.MakeMsg(ts, FontStyle.Bold))
             using (Font fo = Ui.MakeMsg(ts * 0.72f, FontStyle.Regular))
             {
-                float pad = 20, mw = w - pad * 2;
-                List<Msg> take = new List<Msg>();
-                if (single)
-                {
-                    for (int k = msgs.Count - 1; k >= 0; k--) if (!msgs[k].Sent) { take.Add(msgs[k]); break; }
-                }
-                else
-                {
-                    for (int k = Math.Max(0, msgs.Count - 6); k < msgs.Count; k++) take.Add(msgs[k]);
-                }
                 if (take.Count == 0)
                 {
                     using (SolidBrush b = new SolidBrush(Ui.Muted)) g.DrawString("等待语音输入…", fo, b, pad, pad);
                     return bmp;
                 }
-                float[] oh = new float[take.Count], th = new float[take.Count];
-                float totalH = 0;
-                for (int k = 0; k < take.Count; k++)
-                {
-                    Msg m = take[k];
-                    oh[k] = (!onlyTrans && m.Orig.Length > 0) ? g.MeasureString(m.Orig, fo, (int)mw).Height + 4 : 0;
-                    th[k] = g.MeasureString(m.Trans.Length > 0 ? m.Trans : m.Orig, ft, (int)mw).Height + 4;
-                    totalH += oh[k] + th[k] + 12;
-                }
-                float y = Math.Max(pad, (h - totalH) / 2);
+                float y = pad;
                 for (int k = 0; k < take.Count; k++)
                 {
                     Msg m = take[k];
