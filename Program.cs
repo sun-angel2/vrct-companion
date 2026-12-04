@@ -352,7 +352,7 @@ class SettingsForm : Form
         flWhich.Controls.Add(CmbWhich); flWhich.Controls.Add(BtnResetPos); flWhich.Controls.Add(BtnResetRot);
         pageVr.Controls.Add(flWhich, 1, 2);
         CmbWhich.SelectedIndexChanged += delegate { LoadOverlay(); };
-        BtnResetPos.Click += delegate { VrCfg c = Cur(); c.PX = 0; c.PY = c.Tracker == 0 ? -0.35f : -0.09f; c.PZ = c.Tracker == 0 ? -0.9f : 0; LoadOverlay(); Fire(); };
+        BtnResetPos.Click += delegate { VrCfg c = Cur(); c.PX = 0; c.PY = c.Tracker == 0 ? -0.35f : -0.30f; c.PZ = c.Tracker == 0 ? -0.9f : 0; LoadOverlay(); Fire(); };
         BtnResetRot.Click += delegate { VrCfg c = Cur(); c.RX = c.Tracker == 0 ? 0 : 90; c.RY = c.RZ = 0; LoadOverlay(); Fire(); };
 
         string[] names = { "位置 X (厘米)", "位置 Y (厘米)", "位置 Z (厘米)", "不透明度 (%)", "显示时长 (秒)",
@@ -569,7 +569,7 @@ class MainForm : Form
         cfgs[0] = new VrCfg();
         cfgs[0].Tracker = 0; cfgs[0].PY = -0.35f; cfgs[0].PZ = -0.9f; cfgs[0].Opacity = 85; cfgs[0].Display = 8; cfgs[0].Fade = 1;
         cfgs[1] = new VrCfg();
-        cfgs[1].Tracker = 1; cfgs[1].Opacity = 90; cfgs[1].PY = -0.09f; cfgs[1].RX = 90;
+        cfgs[1].Tracker = 1; cfgs[1].Opacity = 90; cfgs[1].PY = -0.30f; cfgs[1].RX = 90;
         Text = "VRCT 附属字幕";
         FormBorderStyle = FormBorderStyle.None;
         BackColor = Ui.Bg;
@@ -872,7 +872,7 @@ class MainForm : Form
             settings.BtnResetAll.Click += delegate
             {
                 cfgs[0] = new VrCfg(); cfgs[0].Tracker = 0; cfgs[0].PY = -0.35f; cfgs[0].PZ = -0.9f; cfgs[0].Opacity = 85; cfgs[0].Display = 8; cfgs[0].Fade = 1;
-                cfgs[1] = new VrCfg(); cfgs[1].Tracker = 1; cfgs[1].Opacity = 90; cfgs[1].PY = -0.09f; cfgs[1].RX = 90;
+                cfgs[1] = new VrCfg(); cfgs[1].Tracker = 1; cfgs[1].Opacity = 90; cfgs[1].PY = -0.30f; cfgs[1].RX = 90;
                 settings.LoadToggles(); settings.LoadOverlay();
                 tDirty[0] = tDirty[1] = true; contentVer++; RefreshToggles(); SaveCfg();
             };
@@ -1190,8 +1190,8 @@ class MainForm : Form
     float[] OverlayMatrix(int i)
     {
         VrCfg c = cfgs[i];
-        float[] baseR = i == 1 ? RotZ(180) : new float[] { 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0 };
-        float[] baseT = i == 1 ? Trans(0, -0.18f, 0) : Trans(0, 0, 0);
+        float[] baseR = new float[] { 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0 };
+        float[] baseT = Trans(0, 0, 0);
         float[] user = Mul(Mul(RotZ(c.RZ), RotY(c.RY)), RotX(c.RX));
         return Mul(Mul(Trans(baseT[3] + c.PX, baseT[7] + c.PY, baseT[11] + c.PZ), baseR), user);
     }
