@@ -1191,7 +1191,7 @@ class MainForm : Form
     {
         VrCfg c = cfgs[i];
         float[] baseR = i == 1 ? RotX(90) : new float[] { 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0 };
-        float[] baseT = i == 1 ? Trans(0, -0.06f, 0.06f) : Trans(0, 0, 0);
+        float[] baseT = i == 1 ? Trans(0, -0.04f, 0.16f) : Trans(0, 0, 0);
         float[] user = Mul(Mul(RotZ(c.RZ), RotY(c.RY)), RotX(c.RX));
         return Mul(Mul(Trans(baseT[3] + c.PX, baseT[7] + c.PY, baseT[11] + c.PZ), baseR), user);
     }
