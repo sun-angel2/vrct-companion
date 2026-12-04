@@ -352,8 +352,8 @@ class SettingsForm : Form
         flWhich.Controls.Add(CmbWhich); flWhich.Controls.Add(BtnResetPos); flWhich.Controls.Add(BtnResetRot);
         pageVr.Controls.Add(flWhich, 1, 2);
         CmbWhich.SelectedIndexChanged += delegate { LoadOverlay(); };
-        BtnResetPos.Click += delegate { VrCfg c = Cur(); c.PX = 0; c.PY = c.Tracker == 0 ? -0.35f : -0.30f; c.PZ = c.Tracker == 0 ? -0.9f : 0; LoadOverlay(); Fire(); };
-        BtnResetRot.Click += delegate { VrCfg c = Cur(); c.RX = c.Tracker == 0 ? 0 : 90; c.RY = c.RZ = 0; LoadOverlay(); Fire(); };
+        BtnResetPos.Click += delegate { VrCfg c = Cur(); if (c.Tracker == 0) { c.PX = 0; c.PY = -0.35f; c.PZ = -0.9f; } else { c.PX = 0.042f; c.PY = -0.326f; c.PZ = -0.107f; } LoadOverlay(); Fire(); };
+        BtnResetRot.Click += delegate { VrCfg c = Cur(); if (c.Tracker == 0) { c.RX = c.RY = c.RZ = 0; } else { c.RX = 107.2f; c.RY = 0; c.RZ = 47.5f; } LoadOverlay(); Fire(); };
 
         string[] names = { "位置 X (厘米)", "位置 Y (厘米)", "位置 Z (厘米)", "不透明度 (%)", "显示时长 (秒)",
                            "旋转 X (度)", "旋转 Y (度)", "旋转 Z (度)", "UI 缩放 (%)", "淡出时长 (秒)" };
@@ -569,7 +569,8 @@ class MainForm : Form
         cfgs[0] = new VrCfg();
         cfgs[0].Tracker = 0; cfgs[0].PY = -0.35f; cfgs[0].PZ = -0.9f; cfgs[0].Opacity = 85; cfgs[0].Display = 8; cfgs[0].Fade = 1;
         cfgs[1] = new VrCfg();
-        cfgs[1].Tracker = 1; cfgs[1].Opacity = 90; cfgs[1].PY = -0.30f; cfgs[1].RX = 90;
+        cfgs[1].Tracker = 1; cfgs[1].PX = 0.042f; cfgs[1].PY = -0.326f; cfgs[1].PZ = -0.107f;
+        cfgs[1].RX = 107.2f; cfgs[1].RZ = 47.5f; cfgs[1].Opacity = 100; cfgs[1].Display = 24; cfgs[1].Fade = 0.8f;
         Text = "VRCT 附属字幕";
         FormBorderStyle = FormBorderStyle.None;
         BackColor = Ui.Bg;
@@ -872,7 +873,8 @@ class MainForm : Form
             settings.BtnResetAll.Click += delegate
             {
                 cfgs[0] = new VrCfg(); cfgs[0].Tracker = 0; cfgs[0].PY = -0.35f; cfgs[0].PZ = -0.9f; cfgs[0].Opacity = 85; cfgs[0].Display = 8; cfgs[0].Fade = 1;
-                cfgs[1] = new VrCfg(); cfgs[1].Tracker = 1; cfgs[1].Opacity = 90; cfgs[1].PY = -0.30f; cfgs[1].RX = 90;
+                cfgs[1] = new VrCfg(); cfgs[1].Tracker = 1; cfgs[1].PX = 0.042f; cfgs[1].PY = -0.326f; cfgs[1].PZ = -0.107f;
+                cfgs[1].RX = 107.2f; cfgs[1].RZ = 47.5f; cfgs[1].Opacity = 100; cfgs[1].Display = 24; cfgs[1].Fade = 0.8f;
                 settings.LoadToggles(); settings.LoadOverlay();
                 tDirty[0] = tDirty[1] = true; contentVer++; RefreshToggles(); SaveCfg();
             };
