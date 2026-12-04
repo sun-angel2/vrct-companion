@@ -513,7 +513,7 @@ class SettingsForm : Form
         RbHmd.Checked = c.Tracker == 0; RbLeft.Checked = c.Tracker == 1; RbRight.Checked = c.Tracker == 2;
         float[] bp = BaseP(c.Tracker), br = BaseR(c.Tracker);
         SlPX.Value = Clamp((int)Math.Round((c.PX - bp[0]) * 100), -150, 150); SlPY.Value = Clamp((int)Math.Round((c.PY - bp[1]) * 100), -150, 150); SlPZ.Value = Clamp((int)Math.Round((c.PZ - bp[2]) * 100), -150, 150);
-        SlOp.Value = c.Opacity; SlDu.Value = (int)Math.Round(c.Display);
+        SlOp.Value = c.Opacity; SlDu.Maximum = c.Tracker == 0 ? 30 : 60; SlDu.Value = Clamp((int)Math.Round(c.Display), 0, SlDu.Maximum);
         SlRX.Value = Clamp((int)Math.Round(c.RX - br[0]), -180, 180); SlRY.Value = Clamp((int)Math.Round(c.RY - br[1]), -180, 180); SlRZ.Value = Clamp((int)Math.Round(c.RZ - br[2]), -180, 180);
         SlSc.Value = c.Scale; SlFa.Value = (int)Math.Round(c.Fade * 10);
         foreach (DarkSlider s in new DarkSlider[] { SlPX, SlPY, SlPZ, SlRX, SlRY, SlRZ, SlOp, SlSc, SlDu, SlFa }) s.Invalidate();
@@ -588,7 +588,35 @@ class MainForm : Form
     string cfgPath;
 
     Button btnMin, btnMax, btnClose, btnFont, btnCfg, btnSend;
-    Toggle tgSingle, tgMulti, tgOnly, tgPin;
+    Toggle tgSingle, tgMulti, tgOnly, tgPin, tgSample;
+    // 仿 VRCT chatbox_sample_player：开关开启后按 6s 间隔洗牌循环发送示例（UI 语言=中文），关闭即停、存量按默认淡出
+    readonly Timer sampleTimer = new Timer();
+    readonly List<string[]> samplePool = new List<string[]> {
+        new string[] { "こんにちは、元気ですか？", "你好，最近好吗？" },
+        new string[] { "ゴミ袋を持ってきて", "请把垃圾袋带来" },
+        new string[] { "Thanks, I'll be right there", "谢谢，马上就好" },
+        new string[] { "What time do we meet tomorrow?", "我们明天几点见面？" },
+        new string[] { "この曲、本当に好きです", "这首歌我真的很喜欢" },
+        new string[] { "Sorry, the network lagged just now", "抱歉，刚才网络卡了一下" },
+        new string[] { "今夜は一緒に映画を見ませんか？", "今晚一起看电影吗？" },
+        new string[] { "Got it, leave it to me", "收到，交给我吧" } };
+    int sampleIdx;
+    readonly Random sampleRnd = new Random();
+    void ShuffleSamples()
+    {
+        for (int k = samplePool.Count - 1; k > 0; k--)
+        {
+            int j = sampleRnd.Next(k + 1);
+            string[] t = samplePool[k]; samplePool[k] = samplePool[j]; samplePool[j] = t;
+        }
+        sampleIdx = 0;
+    }
+    void SampleTick(object s, EventArgs e)
+    {
+        if (sampleIdx >= samplePool.Count) ShuffleSamples();
+        string[] m = samplePool[sampleIdx++];
+        AddMsg(m[0], m[1], false);
+    }
     TextBox txtInput;
     Panel logPanel, bottomPanel, sidePanel;
     FontPopup fontPopup;
@@ -659,8 +687,8 @@ class MainForm : Form
         Size = new Size(1000, 700);
         TopMost = false; // 启动默认不置顶，可用侧栏"置顶窗口"开关手动开启
         ShowInTaskbar = true;
-        try { Icon = SystemIcons.Application; }
-        catch { }
+        try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); }
+        catch { try { Icon = new Icon(Path.Combine(Application.StartupPath, "app.ico")); } catch { Icon = SystemIcons.Application; } }
         SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
         cfgPath = Path.Combine(Application.StartupPath, "vrctplugin.cfg");
         pngPath[0] = Path.Combine(Path.GetTempPath(), "vrct_single.png");
@@ -681,13 +709,20 @@ class MainForm : Form
         sidePanel = new Panel();
         sidePanel.BackColor = Ui.Bg;
         sidePanel.Paint += SidePaint;
-        tgSingle = new Toggle(); tgMulti = new Toggle(); tgOnly = new Toggle(); tgPin = new Toggle();
+        tgSingle = new Toggle(); tgMulti = new Toggle(); tgOnly = new Toggle(); tgPin = new Toggle(); tgSample = new Toggle();
         tgSingle.Toggled += delegate { cfgs[0].Enabled = tgSingle.On; SyncSettings(); SaveCfg(); };
         tgMulti.Toggled += delegate { cfgs[1].Enabled = tgMulti.On; SyncSettings(); SaveCfg(); };
         tgOnly.Toggled += delegate { onlyTrans = tgOnly.On; SyncSettings(); contentVer++; SaveCfg(); };
         tgPin.Toggled += delegate { TopMost = tgPin.On; };
+        sampleTimer.Interval = 6000;
+        sampleTimer.Tick += SampleTick;
+        tgSample.Toggled += delegate
+        {
+            if (tgSample.On) { ShuffleSamples(); SampleTick(null, EventArgs.Empty); sampleTimer.Start(); }
+            else sampleTimer.Stop(); // 停发后存量消息按各自显示时长/淡出自然消失
+        };
         sidePanel.Controls.Add(tgSingle); sidePanel.Controls.Add(tgMulti);
-        sidePanel.Controls.Add(tgOnly); sidePanel.Controls.Add(tgPin);
+        sidePanel.Controls.Add(tgOnly); sidePanel.Controls.Add(tgPin); sidePanel.Controls.Add(tgSample);
         btnCfg = new Button();
         btnCfg.Text = "配置";
         btnCfg.FlatStyle = FlatStyle.Flat;
@@ -853,6 +888,7 @@ class MainForm : Form
         tgMulti.Location = new Point(SideW - 62, 66);
         tgOnly.Location = new Point(SideW - 62, 110);
         tgPin.Location = new Point(SideW - 62, 154);
+        tgSample.Location = new Point(SideW - 62, 198);
         btnCfg.Bounds = new Rectangle(16, h - TitleH - 60, SideW - 32, 36);
         btnFont.Location = new Point(w - 108, TitleH + 9); btnFont.Width = 96;
         logPanel.Bounds = new Rectangle(SideW, TitleH + ToolH, w - SideW, h - TitleH - ToolH - BottomH);
@@ -865,19 +901,19 @@ class MainForm : Form
     {
         Graphics g = e.Graphics;
         g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
-        string[] names = { "单行 Overlay", "多行 Overlay", "只显示译文", "置顶窗口" };
+        string[] names = { "单行 Overlay", "多行 Overlay", "只显示译文", "置顶窗口", "示例文本" };
         using (SolidBrush b = new SolidBrush(Ui.Text))
-            for (int i = 0; i < 4; i++) g.DrawString(names[i], fUi, b, 16, 26 + i * 44);
+            for (int i = 0; i < 5; i++) g.DrawString(names[i], fUi, b, 16, 26 + i * 44);
         using (Pen p = new Pen(Ui.Border, 1f))
         {
-            g.DrawLine(p, 0, 196, SideW, 196);
+            g.DrawLine(p, 0, 240, SideW, 240);
             g.DrawLine(p, SideW - 1, 0, SideW - 1, sidePanel.Height);
         }
         using (SolidBrush b = new SolidBrush(Ui.Muted))
         {
             g.DrawString("VRCT 附属 · v1.0", fTime, b, 16, sidePanel.Height - 26);
             string st = vrReady ? "VR 已连接" : "VR 未连接";
-            g.DrawString(st, fTime, b, 16, 210);
+            g.DrawString(st, fTime, b, 16, 254);
         }
     }
 
@@ -887,6 +923,7 @@ class MainForm : Form
         tgMulti.On = cfgs[1].Enabled;
         tgOnly.On = onlyTrans;
         tgPin.On = TopMost;
+        tgSample.On = sampleTimer.Enabled;
     }
 
     void RebuildFonts()
