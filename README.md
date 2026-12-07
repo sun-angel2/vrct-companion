@@ -19,8 +19,15 @@
 ## 它解决什么问题
 
 VRCT 的本地模型和 VRChat 抢同一块显卡的显存。
-本工具让**两台机器分工**：副机（局域网/公网/服务器）只跑 VRCT 与模型权重，主机只跑 SteamVR + VRChat；
+本工具让**两台机器分工**：副机（局域网/公网/服务器）只跑 VRCT 与模型权重，主机跑 SteamVR + VRChat + 本工具；
 翻译结果经 WebSocket 传到主机，用原生窗口和 SteamVR Overlay 显示——不开浏览器、不占显存、不往 VRChat 聊天框发消息。
+
+## 双机部署与音频流
+
+- **主机（高性能电脑）**：运行 VRChat 与 VRCTcompanion（本工具），负责渲染与 Overlay 显示。
+- **副机（基础配置）**：只跑 VRCT 与本地 LM 权重，可长期待机、随用随醒；局域网或公网接入均可。
+- **音频流**：副机上的 VRCT 需要"听到"主机里的 VRChat。参考方案：主机 OBS + NDI 插件把 VRChat 音频输出为 NDI 流，副机经 NDI 接收并喂给 VRCT 作为输入，局域网内完成音频转发（NDI 局域网透传）。
+- **公网可选**：用 [EasyTier](https://github.com/EasyTier/EasyTier) 把两台设备拉进同一虚拟局域网，NDI 与 WS 照局域网方式工作；用法参考 [EasyTier 官方文档](https://easytier.cn/)，此处不赘述。
 
 ## 快速开始（3 步）
 

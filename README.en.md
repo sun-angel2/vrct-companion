@@ -18,8 +18,15 @@
 ## What it solves
 
 VRCT's local models compete with VRChat for the same GPU's VRAM.
-This tool splits the work across **two machines**: a secondary PC (LAN / WAN / server) runs VRCT and the model weights; the main PC runs SteamVR + VRChat only.
+This tool splits the work across **two machines**: a secondary PC (LAN / WAN / server) runs VRCT and the model weights; the main PC runs SteamVR + VRChat plus this tool.
 Results travel over WebSocket and are displayed in a native window and SteamVR overlays — no browser, near-zero VRAM, nothing sent to the VRChat chatbox.
+
+## Two-PC deployment & audio streaming
+
+- **Main PC (high-performance)**: runs VRChat and VRCTcompanion (this tool); handles rendering and overlay display.
+- **Secondary PC (basic spec)**: runs only VRCT and the local LM weights; can stay on standby and wake on demand; LAN or WAN both work.
+- **Audio stream**: VRCT on the secondary PC needs to "hear" VRChat on the main PC. Reference setup: OBS + NDI plugin on the main PC outputs VRChat audio as an NDI stream; the secondary PC receives it over NDI and feeds it to VRCT as input — LAN audio forwarding via NDI passthrough.
+- **WAN option**: [EasyTier](https://github.com/EasyTier/EasyTier) pulls both devices into one virtual LAN so NDI and WS work exactly as on LAN; see the [EasyTier docs](https://easytier.cn/) for usage — not covered here.
 
 ## Quick start (3 steps)
 
