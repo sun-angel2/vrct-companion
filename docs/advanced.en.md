@@ -15,7 +15,13 @@
 Message types: `SENT` (microphone), `RECEIVED` (speaker / OCR), `CHAT` (typed; VRCT 3.6.x does not broadcast it).
 Fields: `message`, `translation[]`, `dst_languages`; this tool picks the Simplified Chinese translation.
 
-The secondary PC must "hear" VRChat on the main PC in order to transcribe. A common approach is to output NDI audio from OBS with the NDI plugin on the main PC, receive it on the secondary PC and feed it to VRCT as input, so audio is forwarded inside the LAN. Across the internet, [EasyTier](https://github.com/EasyTier/EasyTier) can join the two machines into a virtual LAN; see its [documentation](https://easytier.cn/).
+The secondary PC must "hear" VRChat on the main PC in order to transcribe. The audio chain stays inside the LAN:
+
+```
+VRChat → OBS(distroAV) → NDI stream → secondary OBS(obs-audio-monitor) → virtual sound card → VRCT
+```
+
+Install OBS with the NDI plugin [distroAV](https://github.com/DistroAV/DistroAV) on the main PC, capture VRChat's audio and enable NDI output; receive that NDI source with OBS on the secondary PC and route its monitor output through [Exeldro/obs-audio-monitor](https://github.com/exeldro/obs-audio-monitor) into a virtual sound card (VB-CABLE, Voicemeeter, etc.), then select it as VRCT's input. Across the internet, [EasyTier](https://github.com/EasyTier/EasyTier) can join the two machines into a virtual LAN; see its [documentation](https://easytier.cn/).
 
 ## Overlay(VR) settings
 

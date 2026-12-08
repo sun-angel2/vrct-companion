@@ -15,7 +15,13 @@
 メッセージ種別：`SENT`（マイク）、`RECEIVED`（スピーカー / OCR）、`CHAT`（チャット入力。VRCT 3.6.x では配信されません）。
 フィールド：`message`、`translation[]`、`dst_languages`。本ツールは簡体字中国語の訳文を自動で選択します。
 
-サブ機の VRCT が文字起こしするには、メイン機の VRChat の音声を入力する必要があります。一例として、メイン機の OBS に NDI プラグインを入れ NDI 音声として出力し、サブ機で受信して VRCT の入力に渡します。音声転送は LAN 内で完結します。インターネット越しの場合は [EasyTier](https://github.com/EasyTier/EasyTier) で仮想 LAN を組めます。詳細は[公式ドキュメント](https://easytier.cn/)を参照してください。
+サブ機の VRCT が文字起こしするには、メイン機の VRChat の音声を入力する必要があります。音声の経路は LAN 内で完結します。
+
+```
+VRChat → OBS(distroAV) → NDI ストリーム → サブ機の OBS(obs-audio-monitor) → 仮想サウンドデバイス → VRCT
+```
+
+メイン機に OBS と NDI プラグイン [distroAV](https://github.com/DistroAV/DistroAV) を入れ、VRChat の音声を取り込んで NDI 出力をオンにします。サブ機は OBS でその NDI ソースを受信し、[Exeldro/obs-audio-monitor](https://github.com/exeldro/obs-audio-monitor) でモニター出力を仮想サウンドデバイス（VB-CABLE、Voicemeeter など）へ送り、VRCT の入力デバイスに指定します。インターネット越しの場合は [EasyTier](https://github.com/EasyTier/EasyTier) で仮想 LAN を組めます。詳細は[公式ドキュメント](https://easytier.cn/)を参照してください。
 
 ## Overlay(VR) の設定項目
 

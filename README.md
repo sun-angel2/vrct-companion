@@ -31,7 +31,17 @@
 
 - **主机（高性能电脑）**：运行 VRChat 与 VRCT Companion，负责渲染与字幕显示。
 - **副机（基础配置即可）**：只跑 VRCT 与本地语言模型权重，可长期待机、随用随醒，局域网或公网接入均可。
-- **音频流**：副机上的 VRCT 需要"听到"主机里的 VRChat。参考做法是主机用 OBS 加 NDI 插件把 VRChat 音频输出为 NDI 流，副机经 NDI 接收并作为 VRCT 的输入，音频在局域网内完成转发。
+- **音频流**：副机上的 VRCT 需要"听到"主机里的 VRChat，音频在局域网内完成转发，不经过公网。
+
+  ```
+  VRChat → OBS(distroAV) → NDI 流 → 副机 OBS(obs-audio-monitor) → 虚拟声卡 → VRCT → WS → 主机字幕
+  ```
+
+  1. **主机**：装 OBS，加装 NDI 插件 [distroAV](https://github.com/DistroAV/DistroAV)（即原 obs-ndi），把 VRChat 的音频采集进 OBS 并开启 NDI 输出。
+  2. **副机**：用 OBS 的 NDI Source 接收这一路，再配 [Exeldro/obs-audio-monitor](https://github.com/exeldro/obs-audio-monitor) 把它的监听输出指定到虚拟声卡（VB-CABLE、Voicemeeter 一类，虚拟麦克风或虚拟扬声器都行）。
+  3. **VRCT**：输入设备选这块虚拟声卡，识别与翻译结果照常经 WebSocket 回到主机渲染成字幕。
+
+  具体接线不再展开，按各自软件的设备列表对号入座即可。
 - **公网可选**：用 [EasyTier](https://github.com/EasyTier/EasyTier) 将两台设备拉入同一虚拟局域网，NDI 与 WebSocket 即可按局域网方式工作。用法见 [EasyTier 官方文档](https://easytier.cn/)，此处不再展开。
 
 ## 快速开始（三步）

@@ -31,7 +31,17 @@
 
 - **Main PC (high performance)**: runs VRChat and VRCT Companion, handling rendering and subtitle display.
 - **Secondary PC (a basic machine is enough)**: runs only VRCT and the local language-model weights. It can stay suspended and wake on demand, over LAN or WAN alike.
-- **Audio stream**: VRCT on the secondary PC needs to "hear" VRChat on the main PC. A working approach is to output VRChat audio from OBS with the NDI plugin as an NDI stream on the main PC, receive it over NDI on the secondary PC and feed it to VRCT as input, so audio is forwarded within the LAN.
+- **Audio stream**: VRCT on the secondary PC needs to "hear" VRChat on the main PC. Audio is forwarded inside the LAN and never leaves it.
+
+  ```
+  VRChat → OBS(distroAV) → NDI stream → secondary OBS(obs-audio-monitor) → virtual sound card → VRCT → WS → subtitles on the main PC
+  ```
+
+  1. **Main PC**: install OBS with the NDI plugin [distroAV](https://github.com/DistroAV/DistroAV) (formerly obs-ndi), capture VRChat's audio in OBS and turn on NDI output.
+  2. **Secondary PC**: receive that stream with an NDI Source in OBS, then use [Exeldro/obs-audio-monitor](https://github.com/exeldro/obs-audio-monitor) to route its monitor output into a virtual sound card (VB-CABLE, Voicemeeter, or similar — a virtual microphone or a virtual speaker both work).
+  3. **VRCT**: select that virtual device as its input. Recognition and translation flow back over WebSocket and are rendered as subtitles on the main PC.
+
+  We won't go further into the wiring — just match the device names in each app's list.
 - **WAN option**: [EasyTier](https://github.com/EasyTier/EasyTier) joins both machines into one virtual LAN, after which NDI and WebSocket work exactly as on a LAN. See the [EasyTier documentation](https://easytier.cn/); usage is not repeated here.
 
 ## Quick start (three steps)

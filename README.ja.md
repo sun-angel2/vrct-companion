@@ -31,7 +31,17 @@
 
 - **メイン機（高性能 PC）**：VRChat と VRCT Companion を実行し、描画と字幕表示を担当します。
 - **サブ機（基本スペックで可）**：VRCT とローカル言語モデルの重みのみを実行。常時スリープでも使うときだけ起動してもよく、LAN でも WAN でも接続できます。
-- **音声ストリーム**：サブ機の VRCT はメイン機の VRChat の音を「聴く」必要があります。一例として、メイン機の OBS に NDI プラグインを入れ、VRChat の音声を NDI ストリームとして出力し、サブ機で NDI 受信して VRCT の入力に渡します。音声転送は LAN 内で完結します。
+- **音声ストリーム**：サブ機の VRCT はメイン機の VRChat の音を「聴く」必要があります。音声は LAN 内だけで転送され、外部には出ません。
+
+  ```
+  VRChat → OBS(distroAV) → NDI ストリーム → サブ機の OBS(obs-audio-monitor) → 仮想サウンドデバイス → VRCT → WS → メイン機の字幕
+  ```
+
+  1. **メイン機**：OBS を入れ、NDI プラグイン [distroAV](https://github.com/DistroAV/DistroAV)（旧 obs-ndi）を追加。VRChat の音声を OBS で取り込み、NDI 出力をオンにします。
+  2. **サブ機**：OBS の NDI Source でそのストリームを受け、[Exeldro/obs-audio-monitor](https://github.com/exeldro/obs-audio-monitor) でモニター出力を仮想サウンドデバイス（VB-CABLE、Voicemeeter など。仮想マイクでも仮想スピーカーでも可）へ送ります。
+  3. **VRCT**：入力デバイスにその仮想デバイスを選択。認識と翻訳の結果はこれまで通り WebSocket でメイン機に戻り、字幕として表示されます。
+
+  配線の詳細は割愛します。各アプリのデバイス一覧で名前を合わせるだけです。
 - **WAN を使う場合（任意）**：[EasyTier](https://github.com/EasyTier/EasyTier) で 2 台を同一の仮想 LAN に収めれば、NDI も WebSocket も LAN と同様に動作します。使い方は [EasyTier 公式ドキュメント](https://easytier.cn/) を参照してください（本記事では詳述しません）。
 
 ## クイックスタート（3 ステップ）

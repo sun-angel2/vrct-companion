@@ -15,7 +15,13 @@
 消息类型：`SENT`（麦克风）、`RECEIVED`（扬声器 / OCR）、`CHAT`（打字，VRCT 3.6.x 不广播）。
 字段：`message`、`translation[]`、`dst_languages`；本工具自动挑选简体中文译文。
 
-副机需"听到"主机中的 VRChat 才能转写。常见做法是主机用 OBS 加 NDI 插件输出 NDI 音频流，副机接收后作为 VRCT 输入，音频在局域网内完成转发；跨公网时可用 [EasyTier](https://github.com/EasyTier/EasyTier) 组建虚拟局域网，详见其[官方文档](https://easytier.cn/)。
+副机需"听到"主机中的 VRChat 才能转写，音频链路在局域网内完成：
+
+```
+VRChat → OBS(distroAV) → NDI 流 → 副机 OBS(obs-audio-monitor) → 虚拟声卡 → VRCT
+```
+
+主机装 OBS 与 NDI 插件 [distroAV](https://github.com/DistroAV/DistroAV)，采集 VRChat 音频并开 NDI 输出；副机用 OBS 接收该 NDI 源，经 [Exeldro/obs-audio-monitor](https://github.com/exeldro/obs-audio-monitor) 把监听输出送入虚拟声卡（VB-CABLE、Voicemeeter 等），VRCT 的输入设备选它即可。跨公网时可用 [EasyTier](https://github.com/EasyTier/EasyTier) 组建虚拟局域网，详见其[官方文档](https://easytier.cn/)。
 
 ## Overlay(VR) 设置项
 
