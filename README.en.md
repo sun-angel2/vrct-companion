@@ -18,6 +18,8 @@
 
 **VRCT's local models compete with VRChat for the same VRAM, so running both on one machine costs frames. This tool moves recognition and translation to a second PC and leaves the main PC free to render.**
 
+Built for people already using VRCT for live translation who lose frames the moment a model loads — or who happen to have an idle or low-spec machine that can do recognition and translation in the background.
+
 - **Split the load**: the secondary PC runs VRCT and the model weights; the main PC runs SteamVR + VRChat
 - **No VRAM cost**: native WinForms plus SteamVR overlays, no browser, near-zero VRAM on the desktop side
 - **Subtitles on your wrist**: shown the moment you flip your wrist, following its rotation, original in purple and translation in white
@@ -25,7 +27,11 @@
 - **Faithful passthrough**: WebSocket messages are forwarded unfiltered, so you see exactly what VRCT emits
 - **Ready to run**: a single exe, no installer; UI in Simplified Chinese, Japanese and English
 
+## Screenshots
+
 <img src="docs/img/main_window.png" alt="Main window" width="80%">
+
+*Desktop window: the message stream on the left, connection and display settings on the right. Run `VRCTOverlay.exe --demo` to preview the UI without VRCT.*
 
 ## Two-PC setup and audio streaming
 
@@ -42,9 +48,18 @@
   3. **VRCT**: select that virtual device as its input. Recognition and translation flow back over WebSocket and are rendered as subtitles on the main PC.
 
   We won't go further into the wiring — just match the device names in each app's list.
+
 - **WAN option**: [EasyTier](https://github.com/EasyTier/EasyTier) joins both machines into one virtual LAN, after which NDI and WebSocket work exactly as on a LAN. See the [EasyTier documentation](https://easytier.cn/); usage is not repeated here.
 
-## Quick start (three steps)
+## Getting started
+
+**Prerequisites**
+
+- **Secondary PC**: VRCT installed and its bundled models working — both transcription and translation must produce output.
+- **Main PC**: Windows 10/11 with SteamVR and VRChat installed. This tool needs no installer; just unzip it, and you do not need VRCT on the main PC.
+- **Just want to see the UI**: run `VRCTOverlay.exe --demo` — no backend required.
+
+**Three steps to connect**
 
 1. **Secondary PC**: run VRCT → Settings → WebSocket server. Set the host to **an IP the secondary PC itself is reachable at** (e.g. `192.168.10.102`), port `2231`, and copy the token. Turn on transcription send/receive.
 2. **Main PC**: download and unzip the [Release](https://github.com/sun-angel2/vrct-companion/releases), run `VRCTOverlay.exe` → Settings → Connection, and enter the IP, port and token above.
