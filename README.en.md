@@ -5,41 +5,53 @@
 [![Release](https://img.shields.io/github/v/release/sun-angel2/vrct-companion)](https://github.com/sun-angel2/vrct-companion/releases)
 [![Downloads](https://img.shields.io/github/downloads/sun-angel2/vrct-companion/total)](https://github.com/sun-angel2/vrct-companion/releases)
 [![License](https://img.shields.io/github/license/sun-angel2/vrct-companion)](LICENSE)
+[![Stars](https://img.shields.io/github/stars/sun-angel2/vrct-companion)](https://github.com/sun-angel2/vrct-companion/stargazers)
 [![Gitee](https://img.shields.io/badge/Gitee-mirror-c71d23?logo=gitee)](https://gitee.com/he-yang-Arashi/vrct-companion)
 
-[简体中文](README.md) | **English**
+[简体中文](README.md) | **English** | [日本語](README.ja.md)
 
-### Show VRCT transcription & translation from another PC on the PC running VRChat.
-
-<img src="docs/img/main_window.png" alt="Main window" width="80%">
+### Show VRCT transcription and translation from another PC on the PC running VRChat.
 
 </div>
 
 ## What it solves
 
-VRCT's local models compete with VRChat for the same GPU's VRAM.
-This tool splits the work across **two machines**: a secondary PC (LAN / WAN / server) runs VRCT and the model weights; the main PC runs SteamVR + VRChat plus this tool.
-Results travel over WebSocket and are displayed in a native window and SteamVR overlays — no browser, near-zero VRAM, nothing sent to the VRChat chatbox.
+**VRCT's local models compete with VRChat for the same VRAM, so running both on one machine costs frames. This tool moves recognition and translation to a second PC and leaves the main PC free to render.**
 
-## Two-PC deployment & audio streaming
+- **Split the load**: the secondary PC runs VRCT and the model weights; the main PC runs SteamVR + VRChat
+- **No VRAM cost**: native WinForms plus SteamVR overlays, no browser, near-zero VRAM on the desktop side
+- **Subtitles on your wrist**: shown the moment you flip your wrist, following its rotation, original in purple and translation in white
+- **Keeps you social**: displayed locally and in the headset only — never posted to the VRChat chatbox
+- **Faithful passthrough**: WebSocket messages are forwarded unfiltered, so you see exactly what VRCT emits
+- **Ready to run**: a single exe, no installer; UI in Simplified Chinese, Japanese and English
 
-- **Main PC (high-performance)**: runs VRChat and VRCTcompanion (this tool); handles rendering and overlay display.
-- **Secondary PC (basic spec)**: runs only VRCT and the local LM weights; can stay on standby and wake on demand; LAN or WAN both work.
-- **Audio stream**: VRCT on the secondary PC needs to "hear" VRChat on the main PC. Reference setup: OBS + NDI plugin on the main PC outputs VRChat audio as an NDI stream; the secondary PC receives it over NDI and feeds it to VRCT as input — LAN audio forwarding via NDI passthrough.
-- **WAN option**: [EasyTier](https://github.com/EasyTier/EasyTier) pulls both devices into one virtual LAN so NDI and WS work exactly as on LAN; see the [EasyTier docs](https://easytier.cn/) for usage — not covered here.
+<img src="docs/img/main_window.png" alt="Main window" width="80%">
 
-## Quick start (3 steps)
+## Two-PC setup and audio streaming
 
-1. **Secondary PC**: run VRCT → Settings → WebSocket server; set host to **the secondary PC's own IP** (e.g. `192.168.10.102`), port `2231`, copy the token; enable transcription send/receive.
-2. **Main PC**: download the [Release](https://github.com/sun-angel2/vrct-companion/releases), unzip, run `VRCTOverlay.exe` → Settings → Connection; enter the IP, port and token.
-3. Speak on the secondary PC; the original text and its translation appear on the main PC, and in VR once SteamVR is running.
+- **Main PC (high performance)**: runs VRChat and VRCT Companion, handling rendering and subtitle display.
+- **Secondary PC (a basic machine is enough)**: runs only VRCT and the local language-model weights. It can stay suspended and wake on demand, over LAN or WAN alike.
+- **Audio stream**: VRCT on the secondary PC needs to "hear" VRChat on the main PC. A working approach is to output VRChat audio from OBS with the NDI plugin as an NDI stream on the main PC, receive it over NDI on the secondary PC and feed it to VRCT as input, so audio is forwarded within the LAN.
+- **WAN option**: [EasyTier](https://github.com/EasyTier/EasyTier) joins both machines into one virtual LAN, after which NDI and WebSocket work exactly as on a LAN. See the [EasyTier documentation](https://easytier.cn/); usage is not repeated here.
 
-## In VR
+## Quick start (three steps)
 
-- **Sample text** toggle: on = sample text sent to the headset every 1 s (original = translation, following the UI language: 示例文本 / サンプルテキスト / Sample text); off = stop sending and let existing messages fade out naturally; WS messages pass through unfiltered; three UI languages; multi-line display time 0 = permanent, slider up to 60 s (single-line unchanged).
-- **Single-line** overlay below your view, one message at a time (original in small light type + translation in clear normal type), auto-growing so the whole message fits; **multi-line** panel anchored watch-style at the measured default pose on your left wrist (-9.2/-6.5/30.9 cm, rotation 111.5/15/-64.7°, scale 88%), rotating with your wrist and followed at full frame rate; position/rotation sliders use the default pose as their zero baseline, with smooth knob motion, magnetic snapping, wheel/arrow-key nudging and manual numeric entry; unified Yu Gothic UI font (same as VRCT) and 2x supersampled textures for crisp glyph edges: shown instantly when you flip your wrist (thumbstick down, grip root up), hidden instantly in a normal pose (thumbstick up), no fade animations, debounce against flicker, **hand-tracking supported (palm up shows / palm down hides)**; original in purple vs translation in white for clear separation; the panel grows with the text so long lines never overlap.
-- Point your laser at an unlocked panel and hold trigger/grip to drag it; lock, reset, opacity, scale, display duration and fade are configurable.
-- The desktop window is resizable and topmost-friendly for Desktop+ cropping.
+1. **Secondary PC**: run VRCT → Settings → WebSocket server. Set the host to **an IP the secondary PC itself is reachable at** (e.g. `192.168.10.102`), port `2231`, and copy the token. Turn on transcription send/receive.
+2. **Main PC**: download and unzip the [Release](https://github.com/sun-angel2/vrct-companion/releases), run `VRCTOverlay.exe` → Settings → Connection, and enter the IP, port and token above.
+3. Speak on the secondary PC. The original text and translation appear on the main desktop immediately, and in VR once SteamVR is running.
+
+## Using it in VR
+
+- **Single-line subtitles** sit below your view, one message at a time: original in a smaller size, translation at normal size. The box grows with the text so long messages never overflow.
+- **The multi-line panel** is anchored to your left wrist in a watch form (measured default pose `-9.2 / -6.5 / 30.9 cm`, rotation `111.5° / 15° / -64.7°`, scale `88%`). It follows your wrist rotation at full frame rate and shows the six most recent messages.
+- **Show/hide**: flip your wrist (thumbstick down, grip root up) and it appears instantly; return to a normal grip (thumbstick up) and it disappears instantly. There is no fade transition, and debounce prevents flicker. Hand tracking is supported (palm up shows, palm down hides).
+- **Colors**: original in purple, translation in white — clearly distinguishable, and the same in the desktop log.
+- **Font**: Yu Gothic UI throughout (matching VRCT), with 2x supersampled textures for crisp glyph edges.
+- **Tuning**: position and rotation sliders show offsets relative to the default pose as their zero point. Knobs move smoothly with snapping at multiples of five, plus wheel, arrow-key and direct numeric entry on the right. Every reset button returns to zero together.
+- **Sample text toggle**: when on, sample text is sent to the headset every second (original and translation identical, following the UI language) so you can calibrate how it looks. When off, sending stops and existing messages fade out after their normal duration.
+- **Other**: WebSocket messages pass through unfiltered. The UI is available in Simplified Chinese, Japanese and English. A multi-line display time of 0 means permanent, with the slider capped at 60 seconds.
+- Aim your laser at an unlocked panel and hold the trigger or grip to drag it. In the settings page you can lock, reset, and adjust opacity, scale, display time and fade time.
+- The desktop window is resizable and can be pinned on top manually for cropping with Desktop+.
 
 <img src="docs/img/vr_wrist.png" alt="Wrist overlay concept" width="70%">
 
@@ -47,13 +59,13 @@ Results travel over WebSocket and are displayed in a native window and SteamVR o
 
 ## FAQ
 
-- **Cannot connect**: VRCT's WS host must not be `127.0.0.1` or `0.0.0.0`; use the secondary PC's reachable IP and check inbound firewall rules.
-- **Connected but no messages**: the corresponding transcription switch in VRCT is off; typed chat messages are not broadcast over WebSocket — test with voice.
-- **Font / size**: top-right "Font & Size" button; any installed font, 60%–200%, persisted.
+- **Cannot connect**: the VRCT WS host must not be `127.0.0.1` or `0.0.0.0`; use an IP the secondary PC is reachable at, and check inbound firewall rules.
+- **Connected but no messages**: the corresponding transcription switch in VRCT is off. Typed chat is not sent over WebSocket — test with voice.
+- **Changing font or size**: use "Font & Size" at the top right of the main window; any installed font and 60%–200% scale, remembered automatically.
 
 ## Advanced
 
-Full settings, architecture, performance strategy, build instructions and config format: [docs/advanced.md](docs/advanced.md) (Chinese).
+Full settings, the two-PC architecture, performance strategy, build instructions and config format: [docs/advanced.md](docs/advanced.md).
 
 ## Related
 
@@ -62,5 +74,4 @@ Full settings, architecture, performance strategy, build instructions and config
 
 ## License
 
-[MIT](LICENSE). Independent third-party companion, not affiliated with VRCT.
-VRChat and related marks are trademarks of VRChat Inc.; this project is not endorsed by VRChat Inc.
+[MIT](LICENSE). This is an independent third-party companion tool with no affiliation to the VRCT project. VRChat and related marks are trademarks of VRChat Inc.; this project is not endorsed by VRChat Inc.
